@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Run a node</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+<style>h3{font-size:15px;margin:22px 0 8px}</style></head>
+<body><main><div class="wrap" id="view">
+<h1>Run a node</h1>
+<p class="lede">A node downloads every block from its peers and checks all of it itself: the proof of work, each SLH-DSA signature, the account's current key, then it re-executes every transaction and compares the state root. It needs no one's word for anything.</p>
+<div class="grid g2">
+<div class="card"><div class="hd"><h2>Install</h2><span class="note">Node.js 20 or newer, macOS / Linux / Windows</span></div><div class="bd">
+<pre id="cmds"></pre>
+<p class="note">Check the archive before you run it: its SHA-256 is listed in <a class="link" href="/downloads/SHA256SUMS">SHA256SUMS</a>.</p>
+<h3>Mine with your node</h3>
+<pre>node server.mjs --peer <span class="o"></span> --mine 0xYOUR_ADDRESS --threads 4</pre>
+<h3>Use it</h3>
+<pre>JSON-RPC   http://localhost:8545/rpc
+Explorer   http://localhost:8545/explorer</pre>
+</div></div>
+<div class="card"><div class="hd"><h2>Network</h2></div><div class="kv" id="net"></div></div>
+</div>
+<div class="card" style="margin-top:16px"><div class="hd"><h2>JSON-RPC</h2><span class="note">Ethereum tooling reads this chain as is</span></div><div class="bd">
+<p class="dim" style="margin-top:0">Reads work with viem, ethers, cast and wallets' read paths: <span class="mono">eth_chainId, eth_blockNumber, eth_getBalance, eth_getTransactionCount, eth_getCode, eth_getStorageAt, eth_call, eth_estimateGas, eth_getBlockByNumber, eth_getTransactionByHash, eth_getTransactionReceipt, eth_getLogs</span>.</p>
+<p class="dim">Writes do not: <span class="mono">eth_sendRawTransaction</span> carries a secp256k1 signature, and the network refuses it. Native transactions go through <span class="mono">pq_sendTransaction</span> (RLP envelope, SLH-DSA signature), plus <span class="mono">pq_getAccount</span>, <span class="mono">pq_getWork</span>, <span class="mono">pq_submitWork</span> and <span class="mono">pq_networkInfo</span>.</p>
+<pre>cast block latest --rpc-url <span class="o"></span>/rpc</pre>
+</div></div>
+<div class="card" style="margin-top:16px"><div class="hd"><h2>Contracts</h2></div><div class="bd">
+<p class="dim" style="margin-top:0">Solidity, Foundry and Hardhat output deploy unchanged (EVM, Shanghai rules). What differs:</p>
+<div class="kv" style="border:1px solid var(--line);border-radius:8px">
+<div>ecrecover (0x01)</div><div>removed: no secp256k1 anywhere. Use ERC-1271 or the precompile below.</div>
+<div>BN254 (0x06, 0x07, 0x08)</div><div>removed: pairing-friendly curves are the next target on the list.</div>
+<div class="mono">0x…0f01</div><div>SLH-DSA-SHAKE-128f verify: input publicKey (32) ‖ message (32) ‖ signature (17,088) → 32-byte 1 or 0, 300,000 gas</div>
+<div class="mono">0x…0f02</div><div>current key commitment of an account (0 until its first rotation), 2,600 gas</div>
+</div></div></div>
+</div></main>
+<script type="module">
+import { $, header, api, num } from '/js/ui.js';
+header('/node');
+const o = location.origin;
+const v = '0.1.0';
+$('#cmds').textContent = `curl -LO ${o}/downloads/node-${v}.tar.gz\ntar xzf node-${v}.tar.gz && cd node-${v}\nnpm ci --omit=dev\nnode server.mjs --peer ${o}`;
+document.querySelectorAll('.o').forEach((e) => (e.textContent = o));
+const s = await api('/stats'), g = await api('/genesis');
+$('#net').innerHTML = [
+ ['Chain id', s.chainId + ' (testnet)'], ['Genesis', `<span class="mono">${g.hash}</span>`], ['Genesis message', `<span class="mono">${g.extra}</span>`],
+ ['Consensus', 'Proof of work, Keccak-256, target 10 s, difficulty adjusted every block'], ['Signatures', 'SLH-DSA-SHAKE-128f (FIPS 205): 32-byte public key, 17,088-byte signature'],
+ ['Execution', 'EVM, Shanghai rules, without elliptic-curve precompiles'], ['Block reward', '2 coins, plus the tips; the base fee (1 gwei) and the signature-check gas are burned'],
+ ['Height', num(s.height)], ['Peers of this node', s.peers.length ? s.peers.map((p) => p.url).join('<br>') : 'none yet'],
+].map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join('');
+</script></body></html>

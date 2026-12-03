@@ -1,0 +1,10 @@
+node_modules/
+data/
+.keys/
+extension/dist/
+web/downloads/
+deliver/
+contracts/cache/
+contracts/out/
+*.log
+.DS_Store

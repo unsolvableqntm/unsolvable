@@ -1,0 +1,64 @@
+/* App pages (explorer, wallet, miner, node, protocol) inside the site frame. Uses the template's tokens
+   (--color-*, --font-*) so everything follows its palette and type; scoped to main.app. */
+.app { --line: color-mix(in oklab, var(--color-foreground) 10%, transparent); --line2: color-mix(in oklab, var(--color-foreground) 18%, transparent);
+  --ok: oklch(62% .14 150); --bad: var(--color-accent-strong); --card: color-mix(in oklab, var(--color-background) 60%, white); }
+.app { color: var(--color-foreground); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; }
+.app a { color: inherit; }
+.app a.link, .app .link { color: var(--color-accent-strong); }
+.app a.link:hover { text-decoration: underline; }
+.app .mono { font-family: var(--font-mono); font-size: .92em; letter-spacing: -.01em; }
+.app .dim { color: var(--color-muted-foreground); } .app .dimmer { color: color-mix(in oklab, var(--color-muted-foreground) 70%, transparent); }
+.app h1 { font-family: var(--font-serif); font-size: clamp(32px, 4.2vw, 52px); line-height: 1.05; letter-spacing: -.02em; margin: 0 0 10px; font-weight: 500; }
+.app h2 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: -.005em; }
+.app .lede { color: var(--color-muted-foreground); margin: 0 0 32px; max-width: 720px; font-size: 17px; }
+
+.app .grid { display: grid; gap: 16px; }
+.app .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .app .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .app .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.app .card { background: var(--card); border-radius: 14px; outline: 1px solid var(--color-muted); box-shadow: 0 1px 2px rgba(0,0,0,.03), 0 12px 32px -18px rgba(0,0,0,.18); }
+.app .card > .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--color-muted); }
+.app .card > .bd { padding: 20px; }
+.app .stat { padding: 18px 20px; }
+.app .stat .k { color: var(--color-muted-foreground); font-size: 12px; font-weight: 500; }
+.app .stat .v { font: 500 24px var(--font-mono); margin-top: 6px; letter-spacing: -.03em; }
+.app .stat .s { color: var(--color-muted-foreground); font-size: 12px; margin-top: 2px; }
+
+.app table { width: 100%; border-collapse: collapse; }
+.app td, .app th { padding: 12px 20px; border-bottom: 1px solid var(--color-muted); text-align: left; font-size: 14px; vertical-align: middle; }
+.app th { color: var(--color-muted-foreground); font-weight: 500; font-size: 12px; }
+.app tr:last-child td { border-bottom: 0; }
+.app tr.new td { animation: pq-flash 1.4s ease-out both; }
+@keyframes pq-flash { from { background: color-mix(in oklab, var(--color-accent) 35%, transparent); } to { background: transparent; } }
+.app .kv { display: grid; grid-template-columns: minmax(110px, 210px) minmax(0, 1fr); }
+.app .kv > div { padding: 12px 20px; border-bottom: 1px solid var(--color-muted); font-size: 14px; overflow-wrap: anywhere; }
+.app .kv > div:nth-child(odd) { color: var(--color-muted-foreground); }
+.app .kv > div:nth-last-child(-n+2) { border-bottom: 0; }
+
+.app .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 9px; border: 0; outline: 1px solid var(--line2); background: var(--card); color: var(--color-foreground); font: 500 14px var(--font-sans); cursor: pointer; }
+.app .btn:hover { outline-color: var(--color-foreground); }
+.app .btn.primary { background: var(--color-foreground); outline: 0; color: var(--color-background); }
+.app .btn.primary:hover { opacity: .88; }
+.app .btn:disabled { opacity: .45; cursor: default; }
+.app .field { display: grid; gap: 6px; margin-bottom: 14px; }
+.app .field label { color: var(--color-muted-foreground); font-size: 13px; }
+.app .field input, .app .field textarea, .app .field select { height: 42px; border-radius: 9px; border: 0; outline: 1px solid var(--line2); background: var(--color-background); color: var(--color-foreground); padding: 0 12px; font: 14px var(--font-mono); }
+.app .field input[type=range] { outline: 0; padding: 0; accent-color: var(--color-foreground); }
+.app .field textarea { height: auto; min-height: 90px; padding: 10px 12px; resize: vertical; }
+.app .field input:focus, .app .field textarea:focus { outline: 2px solid var(--color-info); }
+.app .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.app .note { color: var(--color-muted-foreground); font-size: 13px; }
+.app .msg { margin-top: 12px; font-size: 14px; min-height: 20px; overflow-wrap: anywhere; }
+.app .msg.ok { color: var(--ok); } .app .msg.bad { color: var(--bad); }
+.app .tag { display: inline-block; font: 11px var(--font-mono); color: var(--color-muted-foreground); border-radius: 5px; padding: 1px 6px; outline: 1px solid var(--line2); }
+.app .status-ok { color: var(--ok); } .app .status-bad { color: var(--bad); }
+.app .sigbox { font: 11px/1.45 var(--font-mono); color: var(--color-muted); background: var(--color-foreground); border-radius: 10px; padding: 14px; max-height: 160px; overflow: hidden; word-break: break-all; position: relative; }
+.app .sigbox::after { content: ''; position: absolute; inset: auto 0 0 0; height: 60px; background: linear-gradient(transparent, var(--color-foreground)); }
+.app .big { font: 500 40px var(--font-mono); letter-spacing: -.03em; }
+.app .empty { padding: 26px 20px; color: var(--color-muted-foreground); font-size: 14px; }
+.app pre { background: var(--color-foreground); color: var(--color-muted); border-radius: 10px; padding: 16px 18px; overflow: auto; font: 13px/1.65 var(--font-mono); margin: 0 0 14px; }
+.app code { font-family: var(--font-mono); }
+
+@media (max-width: 900px) {
+  .app .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .app .g3, .app .g2 { grid-template-columns: minmax(0, 1fr); }
+  .app .kv { grid-template-columns: minmax(0, 1fr); } .app .kv > div:nth-child(odd) { border-bottom: 0; padding-bottom: 0; }
+  .app td, .app th { padding: 10px 12px; } .app .hide-sm { display: none; }
+}

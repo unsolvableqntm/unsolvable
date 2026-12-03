@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+<style>
+.doc { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; }
+.toc { position: sticky; top: 84px; align-self: start; display: grid; gap: 8px; font-size: 14px; }
+.toc a { color: var(--color-muted-foreground); } .toc a:hover { color: var(--color-foreground); }
+.doc section { padding-bottom: 34px; margin-bottom: 34px; border-bottom: 1px solid var(--color-muted); }
+.doc h2 { font-family: var(--font-serif); font-size: 28px; font-weight: 500; letter-spacing: -.015em; margin-bottom: 12px; }
+.doc h3 { font-size: 15px; margin: 22px 0 8px; }
+.doc p, .doc li { color: var(--color-muted-foreground); max-width: 760px; }
+.doc code { font: 13px var(--font-mono); color: var(--color-foreground); background: var(--color-muted); border-radius: 4px; padding: 1px 5px; }
+.doc pre { background: var(--color-foreground); border-radius: 10px; padding: 14px 16px; overflow: auto; font: 13px/1.6 var(--font-mono); color: var(--color-muted); }
+.doc table { border: 1px solid var(--color-muted); border-radius: 8px; border-collapse: separate; border-spacing: 0; margin: 10px 0; }
+.doc td { font-size: 13.5px; } .doc td:first-child { font-family: var(--font-mono); color: var(--color-foreground); white-space: nowrap; }
+.pass { color: var(--ok); } .fail { color: var(--bad); }
+@media (max-width: 900px) { .doc { grid-template-columns: minmax(0, 1fr); } .toc { position: static; grid-auto-flow: row; } }
+</style></head>
+<body><main><div class="wrap">
+<h1>Protocol</h1>
+<p class="lede">Everything a node checks, byte for byte. The reference implementation is the node you can download: consensus lives in <code>lib/config.mjs</code>, <code>lib/pq.mjs</code> and <code>lib/chain.mjs</code>.</p>
+<div class="doc">
+<nav class="toc"><a href="#design">Design</a><a href="#accounts">Accounts and keys</a><a href="#transactions">Transactions</a><a href="#blocks">Blocks and proof of work</a><a href="#execution">Execution</a><a href="#rpc">JSON-RPC</a><a href="#sdk">Signing from JavaScript</a><a href="#network">Network</a><a href="#verification">Verification</a><a href="#status">What is live</a></nav>
+<div>
+<section id="design"><h2>Design</h2>
+<p>The network trusts one primitive: the Keccak permutation. Account signatures are SLH-DSA (NIST FIPS 205) in its SHAKE256 instance, which is Keccak. Proof of work, addresses, transaction and block hashes and the state trie are Keccak-256. There is no elliptic curve and no lattice anywhere in consensus.</p>
+<p>Algebraic schemes (RSA, elliptic curves, lattices) give an attacker structure to work with; hash-based signatures reduce to the security of the hash function. That is the property this chain is built around.</p>
+</section>
+
+<section id="accounts"><h2>Accounts and keys</h2>
+<table><tbody>
+<tr><td>Algorithm id 1</td><td>SLH-DSA-SHAKE-128f: public key 32 bytes, secret key 64 bytes, signature 17,088 bytes</td></tr>
+<tr><td>Key generation</td><td>deterministic from a 48-byte seed (the recovery key is this seed plus a 2-byte Keccak checksum)</td></tr>
+<tr><td>Address</td><td><code>keccak256("PQAI_ADDR_V1" ‖ alg ‖ publicKey)[12:]</code></td></tr>
+<tr><td>Key commitment</td><td><code>keccak256("PQAI_KEY_V1" ‖ alg ‖ publicKey)</code></td></tr>
+</tbody></table>
+<p>An account answers to the key its address was derived from until its first rotation. A rotation transaction, signed by the current key, records a new key commitment in the storage of the system address <code>0x…0f00</code> at slot <code>keccak256(address)</code>. From the block that includes it, only a key matching that commitment is accepted. The address, balance and contract state do not change.</p>
+</section>
+
+<section id="transactions"><h2>Transactions</h2>
+<p>A transaction is an RLP list of 13 items. Integers are minimal big-endian; empty bytes stand for zero or for "none".</p>
+<pre>[ chainId, nonce, gasPrice, gasLimit, to, value, data, kind, newKey, from, alg, publicKey, signature ]
+
+digest = keccak256("PQAI_TX_V1" ‖ rlp(first ten items))
+signature = SLH-DSA.sign(digest, secretKey)
+hash = keccak256(rlp(all thirteen items))</pre>
+<table><tbody>
+<tr><td>kind 0</td><td>transfer, call, or contract creation when <code>to</code> is empty</td></tr>
+<tr><td>kind 1</td><td>key rotation; <code>newKey</code> is the 32-byte commitment of the next key; costs 50,000 gas</td></tr>
+<tr><td>chainId</td><td>1600 (testnet)</td></tr>
+<tr><td>Encoding</td><td>strict: the bytes must re-encode to themselves, so a transaction has exactly one hash</td></tr>
+<tr><td>Max size</td><td>128 KB</td></tr>
+</tbody></table>
+<h3>Fees</h3>
+<p>Every transaction pays 150,000 gas for its signature check on top of execution. The base fee is 1 gwei per gas. Signature gas and the base fee are burned; whatever the sender pays above the base fee on execution gas is the miner's tip. The pool checks the intrinsic gas, the nonce (up to 16 ahead), the balance for value plus maximum fee, and that the signing key is the account's current key.</p>
+</section>
+
+<section id="blocks"><h2>Blocks and proof of work</h2>
+<pre>header = [ number, parentHash, timestamp, miner, stateRoot, txRoot, receiptRoot,
+           gasUsed, gasLimit, baseFee, difficulty, extra ]
+sealHash  = keccak256("PQAI_BLOCK_V1" ‖ rlp(header))
+blockHash = keccak256(sealHash ‖ nonce as 8 bytes little-endian)
+valid when blockHash ≤ 2^256 / difficulty</pre>
+<table><tbody>
+<tr><td>Target spacing</td><td>10 s</td></tr>
+<tr><td>Difficulty</td><td>per block: parent × 2<sup>(10 − Δt) / 40</sup> in integer fixed point (aserti3-2d), floor 100,000. Fast blocks raise it; every 40 s without a block halves it.</td></tr>
+<tr><td>Timestamp</td><td>strictly after the parent, at most 15 s ahead of the receiving node's clock</td></tr>
+<tr><td>Gas limit</td><td>30,000,000 per block</td></tr>
+<tr><td>txRoot</td><td><code>keccak256(rlp([tx hashes]))</code></td></tr>
+<tr><td>receiptRoot</td><td><code>keccak256(rlp([[status, gasUsed, [[address, topics, data]]]]))</code></td></tr>
+<tr><td>Reward</td><td>2 coins per block, plus the block's tips, credited to its miner when the next block executes</td></tr>
+<tr><td>Fork choice</td><td>the chain with the most total difficulty</td></tr>
+</tbody></table>
+<p>Paying a block's miner one block later keeps a block's execution independent of who mines it: the node builds one candidate per head and every miner only seals their own header.</p>
+</section>
+
+<section id="execution"><h2>Execution</h2>
+<p>The EVM runs at Shanghai rules. Solidity, Foundry and Hardhat output deploy unchanged. The sender of every transaction is an SLH-DSA account; the signature is checked before execution, at pool admission and again when a block is imported.</p>
+<table><tbody>
+<tr><td>0x01 ecrecover</td><td>removed (secp256k1)</td></tr>
+<tr><td>0x06, 0x07, 0x08</td><td>removed (BN254 addition, multiplication, pairing)</td></tr>
+<tr><td>0x…0f01</td><td>SLH-DSA-SHAKE-128f verify. Input <code>publicKey (32) ‖ message (32) ‖ signature (17,088)</code>, output 32 bytes, 1 if valid. 300,000 gas.</td></tr>
+<tr><td>0x…0f02</td><td>key commitment an account answers to (zero before its first rotation). Input: ABI-encoded address. 2,600 gas.</td></tr>
+<tr><td>0x…0f03</td><td>fee pot: collects a block's tips until they are paid to its miner</td></tr>
+</tbody></table>
+<p>Contracts that rely on <code>ecrecover</code> (EIP-2612 permits, ECDSA multisigs) do not work here by design. Verify account signatures with the precompile, or authorise by <code>msg.sender</code>.</p>
+</section>
+
+<section id="rpc"><h2>JSON-RPC</h2>
+<p>POST to <code>/rpc</code>. Ethereum read methods behave as usual: <code>eth_chainId</code>, <code>eth_blockNumber</code>, <code>eth_getBalance</code>, <code>eth_getTransactionCount</code>, <code>eth_getCode</code>, <code>eth_getStorageAt</code>, <code>eth_call</code>, <code>eth_estimateGas</code>, <code>eth_gasPrice</code>, <code>eth_getBlockByNumber</code>, <code>eth_getBlockByHash</code>, <code>eth_getTransactionByHash</code>, <code>eth_getTransactionReceipt</code>, <code>eth_getLogs</code> (10,000 blocks per query).</p>
+<p><code>eth_sendRawTransaction</code> expects an ECDSA-signed Ethereum transaction and is refused. Native methods:</p>
+<table><tbody>
+<tr><td>pq_sendTransaction</td><td><code>[rawHex]</code> → transaction hash</td></tr>
+<tr><td>pq_getAccount</td><td><code>[address]</code> → balance, nonce, keyCommit, rotated</td></tr>
+<tr><td>pq_getWork</td><td><code>[minerAddress]</code> → sealHash, target, number, difficulty</td></tr>
+<tr><td>pq_submitWork</td><td><code>[sealHash, nonce]</code> → result of the import</td></tr>
+<tr><td>pq_networkInfo</td><td>height, hash rate, difficulty, peers, genesis</td></tr>
+</tbody></table>
+<pre>cast block latest --rpc-url <span class="o"></span>/rpc</pre>
+</section>
+
+<section id="sdk"><h2>Signing from JavaScript</h2>
+<p>The wallet's own module, served by every node, signs transactions in a browser or in Node.</p>
+<pre>import * as K from '<span class="o"></span>/js/core.js';
+
+const key = K.keygen();                                   // or K.keygen(K.recoveryToSeed(text))
+const from = K.deriveAddress(key.alg, key.publicKey);
+const { raw, hash } = K.signTx({
+  nonce: 0n, to: K.fromHex('0x…'), value: K.parseUnits('1.5'), gasLimit: 21000n, gasPrice: 2000000000n,
+}, key);
+await fetch('<span class="o"></span>/rpc', { method: 'POST', headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'pq_sendTransaction', params: [K.toHex(raw)] }) });</pre>
+</section>
+
+<section id="network"><h2>Network</h2>
+<p>Nodes talk over HTTPS. Each node polls its peers' heads, downloads the blocks it lacks and validates them itself; new blocks and transactions are pushed to peers as they are accepted. A node that announces a public URL receives pushes once it has proven it serves the same genesis.</p>
+<table><tbody>
+<tr><td>GET /p2p/head</td><td>height, hash, total difficulty, genesis</td></tr>
+<tr><td>GET /p2p/blocks?from=n&amp;count=k</td><td>canonical blocks, up to 500</td></tr>
+<tr><td>POST /p2p/block</td><td>a new block (header + raw transactions)</td></tr>
+<tr><td>POST /p2p/tx</td><td>a new transaction</td></tr>
+</tbody></table>
+<p><a class="link" href="/node">Run a node</a>.</p>
+</section>
+
+<section id="verification"><h2>Verification</h2>
+<p id="vmeta" class="note"></p>
+<table><tbody id="tests"></tbody></table>
+</section>
+
+<section id="status" style="border:0"><h2>What is live</h2>
+<table><tbody>
+<tr><td>Public testnet</td><td>live: one bootnode, open to any node that joins</td></tr>
+<tr><td>Wallet, faucet, browser mining</td><td>live</td></tr>
+<tr><td>Node software</td><td>live: <a class="link" href="/node">download</a>, verify the checksum, run</td></tr>
+<tr><td>Independent security review</td><td>not done</td></tr>
+<tr><td>Mainnet</td><td>not launched</td></tr>
+</tbody></table>
+</section>
+</div></div></div></main>
+<script type="module">
+import { $, header, esc } from '/js/ui.js';
+header('/docs');
+document.querySelectorAll('.o').forEach((e) => (e.textContent = location.origin));
+const s = await (await fetch('/status.json')).json();
+$('#vmeta').innerHTML = `${s.passed} of ${s.total} consensus tests passed on ${new Date(s.ranAt).toUTCString()} (version ${esc(s.version)}). Consensus files: ${Object.entries(s.consensusFiles).map(([f, h]) => `<code>${f}</code> sha256 ${h}…`).join(', ')}.`;
+$('#tests').innerHTML = s.tests.map((t) => `<tr><td class="${t.pass ? 'pass' : 'fail'}">${t.pass ? 'pass' : 'fail'}</td><td>${esc(t.name)}</td></tr>`).join('');
+</script></body></html>

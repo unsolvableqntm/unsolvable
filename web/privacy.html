@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy</title>
+<style>.prose { max-width: 760px; } .prose h2 { margin: 28px 0 8px; font-size: 18px; } .prose p, .prose li { color: var(--color-muted-foreground); }</style></head>
+<body><main><div class="wrap prose" id="view">
+<h1>Privacy</h1>
+<p class="lede">Unsolvable Wallet and this site collect nothing about you. Last updated 3 December 2026.</p>
+<h2>Unsolvable Wallet (browser extension)</h2>
+<ul>
+<li>Your key is created on your device. It is stored only in your browser, encrypted with your password (PBKDF2-SHA256, 600,000 rounds, AES-256-GCM). It is never sent anywhere, including to us.</li>
+<li>The wallet talks to one node: the Unsolvable testnet node by default, or the node you choose in Settings. It sends that node your public address (to read your balance), the transactions you approve, and faucet requests you make. These are public blockchain data.</li>
+<li>The list of sites you connected is stored in your browser so the wallet can answer them. You can disconnect any site in Settings.</li>
+<li>No analytics, no tracking, no advertising, no account, no email. The wallet does not read the pages you visit; it only answers requests a site sends to its provider, and asks you before anything is signed.</li>
+<li>Removing the wallet from Settings, or uninstalling the extension, deletes everything it stored.</li>
+</ul>
+<h2>This site and the nodes</h2>
+<ul>
+<li>No cookies and no analytics. The wallet page keeps its encrypted key in your browser's local storage.</li>
+<li>Nodes see the IP address of requests, like any web server, and use it only to rate-limit the faucet and mining endpoints. It is not stored with your address or sold.</li>
+<li>Everything written to the chain (addresses, transactions, blocks) is public and permanent by design.</li>
+</ul>
+<h2>Contact</h2>
+<p>Questions: <a class="link" href="https://x.com/unsolvableqntm">@unsolvableqntm</a> on X.</p>
+</div></main></body></html>

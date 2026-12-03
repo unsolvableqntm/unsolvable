@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Token</title>
+<style>
+.ca { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font: 500 clamp(15px, 2.2vw, 22px) var(--font-mono); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.ca button { flex: none; }
+.links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+</style></head>
+<body><main><div class="wrap" id="view">
+<h1 id="t-title">The token</h1>
+<p class="lede" id="t-lede">Loading…</p>
+<div class="card" id="t-card" hidden><div class="hd"><h2>Contract on Robinhood Chain</h2><span class="note">chain id 4663</span></div><div class="bd">
+  <div class="ca"><span id="t-ca"></span><button class="btn" id="t-copy">Copy</button></div>
+  <p class="note" style="margin:14px 0 0">Check the address character by character before you trade or add it to a wallet. This is the only contract we recognise; no contract on Ethereum, Solana or any other chain is ours.</p>
+  <div class="links" id="t-links"></div>
+</div></div>
+<div class="grid g2" style="margin-top:16px">
+  <div class="card"><div class="hd"><h2>The token and the chain</h2></div><div class="bd"><p class="dim" style="margin:0">The token trades on Robinhood Chain. The chain we run is a separate network, a public testnet secured by one hash function. Testnet coins are free from the faucet and have no value; they are not the token.</p></div></div>
+  <div class="card"><div class="hd"><h2>What is live</h2></div><div class="bd"><p class="dim" style="margin:0">The testnet, the wallet, browser and GPU mining, the explorer and the node download are live today. Mainnet is not launched, and no bridge exists between the testnet and Robinhood Chain.</p></div></div>
+</div>
+</div></main>
+<script type="module">
+import { $, esc, BRAND } from '/js/ui.js';
+const t = await (await fetch('/api/token')).json().catch(() => null);
+if (!t) {
+  $('#t-title').textContent = `$${BRAND.name.toUpperCase()}`;
+  $('#t-lede').textContent = 'The token is not live yet. At launch, its address appears here and in the site header, and nowhere else first.';
+} else {
+  document.title = `$${t.symbol} · ${BRAND.name}`;
+  $('#t-title').textContent = `$${t.symbol}`;
+  $('#t-lede').textContent = `${BRAND.name}’s token on ${t.chain}.`;
+  $('#t-card').hidden = false; $('#t-ca').textContent = t.address;
+  $('#t-copy').onclick = async () => { await navigator.clipboard.writeText(t.address); $('#t-copy').textContent = 'Copied'; setTimeout(() => ($('#t-copy').textContent = 'Copy'), 1600); };
+  $('#t-links').innerHTML = [['Trade on Pons', t.links.pons], ['Chart on Dexscreener', t.links.dexscreener], ['Explorer', t.links.explorer]].map(([l, h]) => `<a class="btn" href="${esc(h)}" target="_blank" rel="noopener">${l}</a>`).join('');
+}
+</script></body></html>

@@ -1,0 +1,14 @@
+{
+  "chainId": 1600,
+  "timestamp": 1796322804,
+  "difficulty": "0x1e8480",
+  "extra": "02/Dec/2026 maybe more appropriately called post-AI",
+  "alloc": {
+    "0x3c356C0c3991634828b328676cb664CC30404213": "10000000000000000000000000"
+  },
+  "hash": "0x80431762d330fc543e5243f699bb3cff37ede4b598c8daa567c97aeba7b434f7",
+  "bootnodes": [
+    "https://pqai-testnet.fly.dev",
+    "https://unsolvable-node-2.fly.dev"
+  ]
+}

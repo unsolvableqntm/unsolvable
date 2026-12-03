@@ -1,0 +1,68 @@
+// Shared by the app pages: header, API calls, formatting, live events.
+export const BRAND = { name: 'Unsolvable', coin: 'TEST' };
+export const $ = (s, el = document) => el.querySelector(s);
+export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export async function api(path, opts) {
+  const r = await fetch('/api' + path, opts && opts.body ? { method: 'POST', headers: { 'content-type': 'application/json' }, ...opts, body: JSON.stringify(opts.body) } : opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+export const short = (h, a = 6, b = 4) => (h && h.length > a + b + 2 ? h.slice(0, a + 2) + '…' + h.slice(-b) : h);
+export function coin(wei, max = 4) {
+  const v = BigInt(wei), i = v / 10n ** 18n, f = (v % 10n ** 18n).toString().padStart(18, '0').slice(0, max).replace(/0+$/, '');
+  return i.toLocaleString('en-US') + (f ? '.' + f : '');
+}
+export function ago(ts) {
+  const s = Math.max(0, Math.floor(Date.now() / 1000 - ts));
+  if (s < 60) return s + 's ago'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  return Math.floor(s / 86400) + 'd ago';
+}
+export function rate(h) {
+  if (h >= 1e9) return (h / 1e9).toFixed(2) + ' GH/s'; if (h >= 1e6) return (h / 1e6).toFixed(2) + ' MH/s'; if (h >= 1e3) return (h / 1e3).toFixed(1) + ' kH/s';
+  return Math.round(h) + ' H/s';
+}
+export const num = (n) => Number(n).toLocaleString('en-US');
+
+export function header(active) {
+  // inside the site frame (template header and footer already there): only keep the live block height for pages that use it
+  if (document.getElementById('nav-wrapper')) return;
+  const links = [['Explorer', '/explorer'], ['Wallet', '/wallet'], ['Mine', '/mine'], ['Run a node', '/node'], ['Docs', '/docs']];
+  const el = document.createElement('header'); el.className = 'top';
+  el.innerHTML = `<div class="wrap">
+    <a class="brand" href="/"><span class="mark"></span><span>${esc(BRAND.name)}</span></a>
+    <nav class="main">${links.map(([t, h]) => `<a href="${h}" class="${active === h ? 'on' : ''}">${t}</a>`).join('')}</nav>
+    <form class="search" onsubmit="return false"><input placeholder="Search block, transaction, address" aria-label="Search"></form>
+    <div class="netpill"><i></i><span id="net-h">…</span></div></div>`;
+  document.body.prepend(el);
+  $('.search input', el).addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const q = e.target.value.trim();
+    if (/^0x[0-9a-fA-F]{64}$/.test(q)) location.href = '/tx/' + q;
+    else if (/^0x[0-9a-fA-F]{40}$/.test(q)) location.href = '/address/' + q;
+    else if (/^\d+$/.test(q)) location.href = '/block/' + q;
+  });
+  const f = document.createElement('footer'); f.className = 'bot';
+  f.innerHTML = `<div class="wrap"><span>Chain 1600 · testnet · coins have no value</span><span>Signatures: SLH-DSA-SHAKE-128f (FIPS 205)</span><span>Proof of work: Keccak-256</span><a class="link" href="/rpc" onclick="return false">RPC: ${location.origin}/rpc</a></div>`;
+  document.body.append(f);
+  live((ev) => { const n = $('#net-h'); if (ev.block && n) n.textContent = 'block ' + num(ev.block.number); });
+}
+
+const listeners = new Set();
+let es;
+export function live(fn) {
+  listeners.add(fn);
+  if (!es) {
+    es = new EventSource('/api/events');
+    es.onmessage = (m) => { const ev = JSON.parse(m.data); listeners.forEach((l) => l(ev)); };
+  }
+}
+
+// Wallet persistence (encrypted seed) shared by wallet and miner pages
+export const store = {
+  get() { try { return JSON.parse(localStorage.getItem('pq.wallet') || 'null'); } catch { return null; } },
+  set(v) { try { localStorage.setItem('pq.wallet', JSON.stringify(v)); } catch {} },
+  clear() { try { localStorage.removeItem('pq.wallet'); } catch {} },
+};

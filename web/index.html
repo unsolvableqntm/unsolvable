@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Testnet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+<style>.hero{padding:70px 0 40px}.hero h1{font-size:56px;line-height:1.02;letter-spacing:-.035em;max-width:900px}.hero p{font-size:18px;color:var(--fg2);max-width:640px}</style></head>
+<body><main><div class="wrap">
+<section class="hero"><h1>A chain that rests on one hash function.</h1>
+<p>Accounts sign with SLH-DSA, blocks are sealed with Keccak-256 proof of work, the EVM runs without a single elliptic curve. Nothing in it for an AI or a quantum computer to solve.</p>
+<div class="row" style="margin-top:26px"><a class="btn primary" href="/wallet">Create a hash-only account</a><a class="btn" href="/mine">Mine from this tab</a><a class="btn" href="/explorer">Explorer</a></div></section>
+<div class="grid g4" id="stats"></div>
+</div></main>
+<script type="module">
+import { $, header, api, num, rate, live } from '/js/ui.js';
+header('/');
+async function s() { const x = await api('/stats'); $('#stats').innerHTML = [['Block height', num(x.height)], ['Hash rate', rate(x.hashrate)], ['Transactions', num(x.txs)], ['Elliptic curves', '0']].map(([k, v]) => `<div class="card stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join(''); }
+s(); live((e) => e.type === 'head' && s());
+</script></body></html>

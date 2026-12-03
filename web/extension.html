@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wallet extension</title>
+<style>
+.shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 8px 0 28px; }
+.shots img { width: 100%; border-radius: 14px; outline: 1px solid var(--color-muted); box-shadow: 0 12px 32px -18px rgba(0,0,0,.25); display: block; }
+.steps { margin: 0; padding-left: 20px; } .steps li { margin: 0 0 8px; }
+@media (max-width: 900px) { .shots { grid-template-columns: minmax(0, 1fr); } }
+</style></head>
+<body><main><div class="wrap" id="view">
+<h1>Unsolvable Wallet for Chrome</h1>
+<p class="lede">A browser wallet with no elliptic curve. Your key is made on your device and signs with SLH-DSA (NIST FIPS 205), a signature built on hashes alone. Send and receive, rotate your key without changing your address, and connect to dapps through the standard provider interface.</p>
+<div class="row" style="margin-bottom:28px"><a class="btn primary" id="dl" href="/downloads/unsolvable-wallet-0.1.0.zip">Download version 0.1.0</a><span class="note">The Chrome Web Store listing is on its way. Until then, it installs by hand in a minute.</span></div>
+<div class="shots"><img src="/img/extension/1-wallet.png" alt="Balance and address"><img src="/img/extension/5-approve-tx.png" alt="A dapp asks to send a transaction"><img src="/img/extension/3-send.png" alt="Sending, signed with SLH-DSA"></div>
+<div class="grid g2">
+<div class="card"><div class="hd"><h2>Install by hand</h2></div><div class="bd"><ol class="steps">
+<li>Download the zip above and unzip it.</li>
+<li>Open <span class="mono">chrome://extensions</span> and turn on Developer mode, top right.</li>
+<li>Click Load unpacked and choose the unzipped folder.</li>
+<li>Pin Unsolvable Wallet from the puzzle icon, then create a wallet or restore one with your recovery key.</li></ol>
+<p class="note" style="margin-bottom:0">SHA-256 of the zip: <span class="mono" id="sum">…</span></p></div></div>
+<div class="card"><div class="hd"><h2>What it does</h2></div><div class="bd"><ol class="steps">
+<li>Creates an account from 48 random bytes and shows the recovery key once.</li>
+<li>Encrypts the key on this device (PBKDF2-SHA256, 600,000 rounds, AES-256-GCM) and locks itself after 30 minutes.</li>
+<li>Signs transfers and contract calls with SLH-DSA: 17,088-byte signatures, about a second to sign.</li>
+<li>Rotates the key in one transaction: same address, and the network refuses the old key from that block on.</li></ol></div></div>
+</div>
+<div class="card" style="margin-top:16px"><div class="hd"><h2>For dapps</h2><span class="note">EIP-1193, announced with EIP-6963</span></div><div class="bd">
+<p class="dim" style="margin-top:0">The wallet injects <span class="mono">window.unsolvable</span> (and <span class="mono">window.ethereum</span> only when no other wallet holds it) and announces itself to wallet pickers as Unsolvable Wallet. Read calls go to the node; anything that spends or signs opens an approval window.</p>
+<pre>const [account] = await unsolvable.request({ method: "eth_requestAccounts" })   // chain 0x640
+const hash = await unsolvable.request({ method: "eth_sendTransaction", params: [{ from: account, to, value }] })
+// personal_sign returns an SLH-DSA signature; verify it in a contract through 0x…0f01, not ecrecover
+const sig = await unsolvable.request({ method: "personal_sign", params: [message, account] })
+const { publicKey } = await unsolvable.request({ method: "unsolvable_getPublicKey" })</pre>
+<p class="note" style="margin-bottom:0">eth_signTypedData and eth_sign are refused with code 4200: there is no ECDSA key to sign with. Switching to another chain is refused with 4902.</p>
+</div></div>
+<p class="note" style="margin-top:20px">The wallet collects nothing about you. <a class="link" href="/privacy">Privacy</a></p>
+</div></main>
+<script type="module">
+fetch('/downloads/unsolvable-wallet-0.1.0.zip.sha256').then((r) => r.ok ? r.text() : '').then((t) => { document.getElementById('sum').textContent = t.split(/\s/)[0] || 'unavailable'; });
+</script>
+</body></html>
