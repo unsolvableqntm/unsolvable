@@ -33,7 +33,7 @@ const sig = await unsolvable.request({ method: "personal_sign", params: [message
 const { publicKey } = await unsolvable.request({ method: "unsolvable_getPublicKey" })</pre>
 <p class="note" style="margin-bottom:0">eth_signTypedData and eth_sign are refused with code 4200: there is no ECDSA key to sign with. Switching to another chain is refused with 4902.</p>
 </div></div>
-<p class="note" style="margin-top:20px">The wallet collects nothing about you. <a class="link" href="/privacy">Privacy</a></p>
+<p class="note" style="margin-top:20px">The wallet collects nothing about you (<a class="link" href="/privacy">privacy</a>). Its source code is public: <a class="link" href="https://github.com/unsolvableqntm/unsolvable/tree/main/extension/src">github.com/unsolvableqntm/unsolvable</a>.</p>
 </div></main>
 <script type="module">
 fetch('/downloads/unsolvable-wallet-0.1.0.zip.sha256').then((r) => r.ok ? r.text() : '').then((t) => { document.getElementById('sum').textContent = t.split(/\s/)[0] || 'unavailable'; });
