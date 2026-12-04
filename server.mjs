@@ -27,7 +27,7 @@ const staticDir = fs.existsSync(path.join(ROOT, 'site/index.html')) ? path.join(
 fs.mkdirSync(dataDir, { recursive: true });
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
-const genesis = JSON.parse(fs.readFileSync(path.join(ROOT, 'genesis.json'), 'utf8'));
+const genesis = JSON.parse(fs.readFileSync(env.GENESIS ? path.resolve(env.GENESIS) : path.join(ROOT, 'genesis.json'), 'utf8'));
 // with no --peer, a node joins through the bootnodes listed next to the genesis (a bootnode itself skips this)
 if (!peers.length && env.BOOTNODE !== '1') peers = (genesis.bootnodes ?? []).filter((u) => u !== selfUrl);
 const chain = await new Chain({ dataDir, genesis, log }).init();
@@ -40,10 +40,11 @@ if (seedHex) faucetKey = keygen(Uint8Array.from(Buffer.from(seedHex.replace(/^0x
 const api = new Api(chain, { faucetKey, nodeName: env.NODE_NAME ?? 'node', version: VERSION, log });
 api.genesis = genesis;
 if (peers.length || env.P2P !== 'off') { api.p2p = new P2P(chain, { peers, self: selfUrl, log }); api.p2p.start(); }
+import('./lib/guardian.mjs').then(({ Guardian }) => { api.guardian = new Guardian(chain, api, env, log); api.guardian.start(); });
 if (mine) { api.miner = new Miner(chain, { address: mine, threads, extra: env.MINER_TAG ?? 'node', log }); log(`mining to ${mine} on ${threads} thread(s)`); }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.gz': 'application/gzip', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.avif': 'image/avif' };
-const PAGES = [[/^\/(block|tx|address)\/[^/]+$/, 'explorer.html'], [/^\/explorer\/?$/, 'explorer.html'], [/^\/prize\/?$/, 'leaderboard.html'], [/^\/wallet\/?$/, 'wallet.html'], [/^\/mine\/?$/, 'mine.html'], [/^\/node\/?$/, 'node.html'], [/^\/docs\/?$/, 'docs.html'], [/^\/(developers|status|changelog|security|integrations|token|extension|privacy|verification|media|leaderboard)\/?$/, '$1.html']];
+const PAGES = [[/^\/(block|tx|address)\/[^/]+$/, 'explorer.html'], [/^\/explorer\/?$/, 'explorer.html'], [/^\/prize\/?$/, 'leaderboard.html'], [/^\/wallet\/?$/, 'wallet.html'], [/^\/mine\/?$/, 'mine.html'], [/^\/node\/?$/, 'node.html'], [/^\/docs\/?$/, 'docs.html'], [/^\/(developers|status|changelog|security|integrations|token|extension|privacy|verification|media|leaderboard|bridge)\/?$/, '$1.html']];
 function serveStatic(req, res, url) {
   let p = decodeURIComponent(url.pathname);
   for (const [re, file] of PAGES) if (re.test(p)) { p = '/' + p.replace(re, file); break; }

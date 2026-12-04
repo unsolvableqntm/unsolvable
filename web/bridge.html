@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bridge</title>
+<style>
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.steps li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; }
+.steps li > i { font: 600 13px var(--font-mono); font-style: normal; opacity: .55; padding-top: 2px; }
+.ready { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.ready li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line, rgba(0,0,0,.08)); }
+.ready li:first-child { border-top: 0; padding-top: 0; }
+.ready b { display: block; font-weight: 600; margin-bottom: 3px; }
+.ready .mk { width: 14px; height: 14px; margin-top: 4px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .35; }
+.ready .mk.done { background: currentColor; opacity: 1; }
+.ready a { margin-right: 12px; }
+.xfer { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line, rgba(0,0,0,.08)); }
+.xfer:first-child { border-top: 0; padding-top: 0; }
+.xfer .amt { font: 600 16px var(--font-mono); }
+.kv { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; margin: 0 0 12px; flex-wrap: wrap; }
+.kv span:last-child { font-family: var(--font-mono); overflow-wrap: anywhere; }
+</style></head>
+<body><main><div class="wrap" id="view">
+<h1>Bridge</h1>
+<p class="lede">$UNSOLVABLE on Robinhood Chain and the native coin of the Unsolvable mainnet, one for one, in both directions. The bridge pays out of a reserve written into the mainnet’s first block. It never mints.</p>
+
+<div class="card" style="margin-bottom:16px" id="closed"><div class="hd"><h2>Status: not open yet</h2><span class="note">opens with the mainnet</span></div><div class="bd">
+  <p class="dim" style="margin:0 0 18px">Nothing can be moved until the mainnet starts. Until this page says otherwise, no address shown anywhere else is the bridge.</p>
+  <ul class="ready">
+    <li><i class="mk done"></i><div><b>Vault on Unsolvable</b><span class="dim">Holds the reserve and releases coins only with 2 of 3 guardian SLH-DSA signatures, checked by the chain’s own hash-signature precompile.</span><div style="margin-top:6px"><a class="link" href="https://github.com/unsolvableqntm/unsolvable/blob/main/contracts/src/UnsolvableVault.sol" target="_blank" rel="noopener">Source</a><a class="link" href="https://github.com/unsolvableqntm/unsolvable/blob/main/qa/bridge.test.mjs" target="_blank" rel="noopener">5 tests</a></div></div></li>
+    <li><i class="mk done"></i><div><b>Contract on Robinhood Chain</b><span class="dim">Takes deposits of the token and pays returns once 2 of 3 guardians have signed. It holds only what was deposited.</span><div style="margin-top:6px"><a class="link" href="https://github.com/unsolvableqntm/unsolvable/blob/main/contracts/src/UnsolvableBridgeRH.sol" target="_blank" rel="noopener">Source</a><a class="link" href="https://github.com/unsolvableqntm/unsolvable/blob/main/contracts/test/BridgeRH.t.sol" target="_blank" rel="noopener">4 Foundry tests</a></div></div></li>
+    <li><i class="mk done"></i><div><b>Guardians and relayer</b><span class="dim">Built into the node: each guardian reads finalized deposits on Robinhood Chain and locks on Unsolvable, signs them, and publishes its signatures. A relayer submits releases once the threshold is met.</span><div style="margin-top:6px"><a class="link" href="https://github.com/unsolvableqntm/unsolvable/blob/main/lib/guardian.mjs" target="_blank" rel="noopener">Source</a></div></div></li>
+    <li><i class="mk done"></i><div><b>End to end, on a local Robinhood Chain</b><span class="dim">Two mainnet nodes and a local copy of Robinhood Chain: a deposit is released in seconds, a lock is claimed back, and a replayed claim, a doubled signature and a changed recipient are all refused.</span><div style="margin-top:6px"><a class="link" href="https://github.com/unsolvableqntm/unsolvable/blob/main/qa/bridge-e2e.mjs" target="_blank" rel="noopener">Test script</a></div></div></li>
+    <li><i class="mk"></i><div><b>Mainnet genesis</b><span class="dim">The reserve in the vault equals the token’s total supply, written into block 0 where anyone running a node can check it.</span></div></li>
+    <li><i class="mk"></i><div><b>Robinhood Chain contract deployed</b><span class="dim">Its address appears on this page and on the token page first, nowhere else.</span></div></li>
+    <li><i class="mk"></i><div><b>Bridge open</b><span class="dim">This card is replaced by the bridge itself.</span></div></li>
+  </ul>
+</div></div>
+
+<div id="app" hidden>
+  <div class="card" style="margin-bottom:16px"><div class="hd"><h2>Status: open</h2><span class="note" id="b-guard"></span></div><div class="bd">
+    <div class="kv"><span class="dim">Reserve left in the vault</span><span id="b-reserve">…</span></div>
+    <div class="kv"><span class="dim">Available to move back to Robinhood Chain</span><span id="b-liq">…</span></div>
+    <div class="kv" style="margin:0"><span class="dim">Robinhood Chain contract</span><span id="b-rh"></span></div>
+  </div></div>
+  <div class="grid g2">
+    <div class="card"><div class="hd"><h2>Robinhood Chain → Unsolvable</h2></div><div class="bd">
+      <div class="kv"><span class="dim">Robinhood wallet</span><span id="d-acct">not connected</span></div>
+      <div class="kv"><span class="dim">Token balance</span><span id="d-bal">…</span></div>
+      <div class="field"><label>Amount</label><input id="d-amt" inputmode="decimal" placeholder="100"></div>
+      <div class="field"><label>Your Unsolvable address</label><input id="d-to" placeholder="0x…" autocomplete="off"></div>
+      <div class="row"><button class="btn" id="d-connect">Connect Robinhood wallet</button><button class="btn primary" id="d-go" disabled>Move to Unsolvable</button></div>
+      <div class="msg" id="d-msg"></div>
+    </div></div>
+    <div class="card"><div class="hd"><h2>Unsolvable → Robinhood Chain</h2></div><div class="bd" id="l-box">
+      <div id="l-locked">
+        <p class="dim" style="margin-top:0" id="l-why">Moving coins back is signed with your Unsolvable key, kept encrypted in this browser.</p>
+        <div class="field" id="l-pwf"><label>Wallet password</label><input type="password" id="l-pw" autocomplete="current-password"></div>
+        <div class="row"><button class="btn" id="l-unlock">Unlock</button><a class="btn" id="l-make" href="/wallet" hidden>Create a wallet</a></div>
+        <div class="msg" id="l-umsg"></div>
+      </div>
+      <div id="l-open" hidden>
+        <div class="kv"><span class="dim">Unsolvable account</span><span id="l-acct"></span></div>
+        <div class="kv"><span class="dim">Balance</span><span id="l-bal">…</span></div>
+        <div class="field"><label>Amount</label><input id="l-amt" inputmode="decimal" placeholder="100"></div>
+        <div class="field"><label>Robinhood Chain address that receives the tokens</label><input id="l-to" placeholder="0x…" autocomplete="off"></div>
+        <button class="btn primary" id="l-go">Move to Robinhood Chain</button>
+        <div class="msg" id="l-msg"></div>
+      </div>
+    </div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><div class="hd"><h2>Your transfers</h2><span class="note">updated every few seconds</span></div><div class="bd" id="x-list"><p class="dim" style="margin:0">Transfers from or to your wallets appear here, with the guardians’ signatures as they arrive.</p></div></div>
+</div>
+
+<div class="grid g2" style="margin-top:16px">
+  <div class="card"><div class="hd"><h2>Robinhood Chain → Unsolvable</h2></div><div class="bd"><ol class="steps">
+    <li><i>1</i><span>You deposit tokens into the bridge contract on Robinhood Chain and name your Unsolvable address.</span></li>
+    <li><i>2</i><span>Once Robinhood Chain finalizes the deposit, each guardian signs a release for that exact amount and address with its SLH-DSA key.</span></li>
+    <li><i>3</i><span>With 2 of 3 signatures, the release is sent to the vault, which checks every signature on chain and pays you from the reserve, once.</span></li>
+  </ol></div></div>
+  <div class="card"><div class="hd"><h2>Unsolvable → Robinhood Chain</h2></div><div class="bd"><ol class="steps">
+    <li><i>1</i><span>You lock coins in the vault on Unsolvable and name the Robinhood Chain address that receives the tokens.</span></li>
+    <li><i>2</i><span>Each guardian signs a claim for that lock with its Robinhood Chain key.</span></li>
+    <li><i>3</i><span>With 2 of 3 signatures, you claim the tokens from the bridge contract, once. This page does it from your wallet.</span></li>
+  </ol></div></div>
+</div>
+<div class="card" style="margin-top:16px"><div class="hd"><h2>Who signs, and what that means</h2></div><div class="bd">
+  <p style="margin:0 0 10px">Three guardians run the bridge; any two must sign each transfer, and each signature binds the chain, the contract, the transfer id, the recipient and the amount, so it cannot be reused or redirected.</p>
+  <p class="dim" style="margin:0">On Unsolvable they sign with hash-based keys. On Robinhood Chain they have to sign with ordinary keys, because that chain only verifies elliptic-curve signatures: the Robinhood side of the bridge is as safe as Robinhood Chain itself. Coins can go back to Robinhood Chain only up to what was deposited there, and the page shows that amount before you move anything.</p>
+</div></div>
+</div></main>
+<script type="module" src="/js/bridge.js"></script></body></html>

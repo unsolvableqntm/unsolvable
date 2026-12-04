@@ -27,8 +27,12 @@ The testnet is public and its coins have no value.
 | `server.mjs` | A full node |
 | `web/` | Explorer, wallet, miner (CPU and WebGPU) and docs, served by the node |
 | `extension/` | Unsolvable Wallet for Chrome (Manifest V3) |
-| `contracts/` | The ERC-20 the web wallet deploys |
+| `lib/bridge.mjs` | Bridge encodings shared by the guardians and the bridge page: ids, digests, calldata, events |
+| `lib/guardian.mjs` | Bridge guardian and relayer, run inside a mainnet node when configured (off by default) |
+| `contracts/` | The ERC-20 the web wallet deploys; the bridge vault (Unsolvable) and bridge contract (Robinhood Chain) |
 | `qa/core.test.mjs` | Consensus tests, run on every push |
+| `qa/bridge.test.mjs`, `qa/bridge-e2e.mjs` | Bridge vault tests (in `npm test`); end-to-end run against a local Robinhood Chain |
+| `tools/mainnet-genesis.mjs` | Writes a mainnet genesis: chain id 1601, the vault holding the reserve, guardian keys |
 | `tools/verify-release.mjs` | Checks a release: SLH-DSA signature by the pinned key, then SHA-256 of each file |
 
 ## Run a node
@@ -78,6 +82,16 @@ Full specification: https://unsolvablequantum.com/docs
 ## Mining leaderboard
 
 Every node serves a weekly table of the canonical blocks per miner at `/api/prize?week=N` (weeks start Monday 00:00 UTC; team keys listed apart). The page is `/leaderboard`.
+
+## Bridge (not open yet)
+
+$UNSOLVABLE on Robinhood Chain and the native coin of the mainnet, one for one. At mainnet genesis, `UnsolvableVault` sits at `0x0000000000000000000000000000000000000f05` holding a reserve equal to the token's total supply. A deposit into `UnsolvableBridgeRH` on Robinhood Chain is released from that reserve once 2 of 3 guardians have signed it with SLH-DSA (checked on chain through `0x…0f01`); a lock into the vault is claimed back on Robinhood Chain with 2 of 3 guardian signatures from their Robinhood keys. Neither side mints.
+
+    cd contracts && forge test        # Robinhood Chain contract
+    npm test                          # includes the vault tests
+    npm run test:bridge-e2e           # needs anvil: local Robinhood Chain + two mainnet nodes, both directions
+
+The page is `/bridge`; it shows the readiness list until the mainnet starts.
 
 ## Wallet extension
 

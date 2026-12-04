@@ -1,6 +1,7 @@
 // Browser bundle: keys, signing, encoding (shared with the node) + wallet helpers.
 export * from '../../lib/pq.mjs';
 export * as CONFIG from '../../lib/config.mjs';
+export * as BRIDGE from '../../lib/bridge.mjs';
 import { toHex, fromHex, keccak } from '../../lib/pq.mjs';
 
 export function formatUnits(v, dec = 18, max = 4) {
