@@ -16,15 +16,15 @@
 </style></head>
 <body><main><div class="wrap" id="view">
 <h1>Verification</h1>
-<p class="lede">Every rule a node enforces, the test that covers it and where that test runs. The consensus tests are in the public repository and anyone can run them; anything not covered yet says so.</p>
+<p class="lede">Every rule a node enforces, the test that covers it and where that test runs. The consensus tests run on every push to the public repository, and anyone can run them; anything not covered yet says so.</p>
 <div class="legend">
-<div><span class="st ci">Tested</span><br>In the public test suite: clone the repository and run <span class="mono">npm test</span>.</div>
+<div><span class="st ci">CI</span><br>Runs on every push, in public, on <a class="link" href="https://github.com/unsolvableqntm/unsolvable/actions/workflows/test.yml" target="_blank" rel="noopener">GitHub Actions</a>; or run <span class="mono">npm test</span> yourself.</div>
 <div><span class="st live">Live</span><br>Checked against the public testnet, some of it from this page as you read it.</div>
 <div><span class="st local">Tested locally</span><br>An end-to-end run on a local node; the script is described, the result recorded here.</div>
 <div><span class="st todo">Not done</span><br>Planned, not started, or waiting on someone outside the team.</div>
 </div>
 
-<div class="card" style="margin-bottom:16px"><div class="hd"><h2>Checked from this page, right now</h2><a class="link note" href="https://github.com/unsolvableqntm/unsolvable" target="_blank" rel="noopener">Source and tests on GitHub</a></div>
+<div class="card" style="margin-bottom:16px"><div class="hd"><h2>Checked from this page, right now</h2><a class="link note" href="https://github.com/unsolvableqntm/unsolvable/actions/workflows/test.yml" target="_blank" rel="noopener"><img src="https://github.com/unsolvableqntm/unsolvable/actions/workflows/test.yml/badge.svg" alt="tests" style="height:20px;vertical-align:middle"></a></div>
 <div class="chk" id="live"><div>Loading…</div><div></div></div></div>
 
 <div class="card"><table class="vt"><thead><tr><th>Area</th><th>What is checked</th><th>Evidence</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
@@ -55,7 +55,7 @@ const ROWS = [
   ['Release integrity', 'Downloads are listed in SHA256SUMS, and that file is signed with SLH-DSA by the release key.', [['downloads', '/node#verify']], 'local'],
   ['Independent review', 'An outside security review of the node and the wallet.', [['not started', '/security']], 'todo'],
 ];
-const LBL = { ci: 'Tested', live: 'Live', local: 'Tested locally', todo: 'Not done' };
+const LBL = { ci: 'CI', live: 'Live', local: 'Tested locally', todo: 'Not done' };
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 document.getElementById('rows').innerHTML = ROWS.map(([a, w, ev, st]) => `<tr><td>${esc(a)}</td><td class="dim">${esc(w)}</td><td>${ev.map(([t, h]) => `<a class="link" href="${h}"${h.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${esc(t)}</a>`).join('<br>')}</td><td><span class="st ${st}">${LBL[st]}</span></td></tr>`).join('');
 

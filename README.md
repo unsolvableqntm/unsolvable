@@ -1,5 +1,7 @@
 # Unsolvable
 
+[![tests](https://github.com/unsolvableqntm/unsolvable/actions/workflows/test.yml/badge.svg)](https://github.com/unsolvableqntm/unsolvable/actions/workflows/test.yml)
+
 A blockchain with nothing for an AI to solve.
 
 Every account signs with **SLH-DSA** (NIST FIPS 205), a signature scheme built on hash functions alone. Every block is sealed with **Keccak-256** proof of work. Contracts run in the **EVM** at Shanghai rules. There is no elliptic curve and no lattice anywhere in consensus: `ecrecover` and the BN254 precompiles are removed, and transactions signed the Ethereum way are refused.
@@ -25,7 +27,7 @@ The testnet is public and its coins have no value.
 | `web/` | Explorer, wallet, miner (CPU and WebGPU) and docs, served by the node |
 | `extension/` | Unsolvable Wallet for Chrome (Manifest V3) |
 | `contracts/` | The ERC-20 the web wallet deploys |
-| `qa/core.test.mjs` | Consensus tests |
+| `qa/core.test.mjs` | Consensus tests, run on every push |
 | `tools/verify-release.mjs` | Checks a release: SLH-DSA signature by the pinned key, then SHA-256 of each file |
 
 ## Run a node
