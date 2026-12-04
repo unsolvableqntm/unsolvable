@@ -22,4 +22,13 @@ const sha = (await import('node:crypto')).createHash('sha256').update(fs.readFil
 fs.writeFileSync(path.join(dl, path.basename(zip) + '.sha256'), `${sha}  ${path.basename(zip)}\n`);
 const shots = path.join(ROOT, 'extension/shots'), img = path.join(ROOT, 'pages/img/extension');
 if (fs.existsSync(shots)) { fs.mkdirSync(img, { recursive: true }); for (const f of fs.readdirSync(shots)) if (f.endsWith('.png')) fs.copyFileSync(path.join(shots, f), path.join(img, f)); }
+// Firefox: same code, background as a module script instead of a service worker, plus the Gecko id and data policy
+const FFX = path.join(ROOT, 'extension/dist-firefox'); fs.rmSync(FFX, { recursive: true, force: true }); fs.cpSync(DIST, FFX, { recursive: true });
+const mf = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
+delete mf.minimum_chrome_version; mf.background = { scripts: ['bg.js'], type: 'module' };
+mf.browser_specific_settings = { gecko: { id: 'wallet@unsolvablequantum.com', strict_min_version: '128.0', data_collection_permissions: { required: ['none'] } } };
+fs.writeFileSync(path.join(FFX, 'manifest.json'), JSON.stringify(mf, null, 2) + '\n');
+const fzip = path.join(ROOT, `deliver/unsolvable-wallet-firefox-${version}.zip`); fs.rmSync(fzip, { force: true });
+execFileSync('zip', ['-qr', fzip, '.'], { cwd: FFX });
+console.log('firefox', version, '→', path.relative(ROOT, fzip), (fs.statSync(fzip).size / 1024).toFixed(0) + ' KB');
 console.log('extension', version, '→', path.relative(ROOT, DIST), '+', path.relative(ROOT, zip), (fs.statSync(zip).size / 1024).toFixed(0) + ' KB');

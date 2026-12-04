@@ -1,8 +1,9 @@
 // Unsolvable Wallet, background service worker. Holds the encrypted vault, signs with SLH-DSA (FIPS 205) and
 // answers dapps through an EIP-1193 provider. Keys never leave the extension: the seed is stored encrypted
-// (PBKDF2-SHA256 600k + AES-256-GCM) in chrome.storage.local, and the unlocked seed only lives in
-// chrome.storage.session (memory, extension pages only) until the auto-lock.
+// (PBKDF2-SHA256 600k + AES-256-GCM) in X.storage.local, and the unlocked seed only lives in
+// X.storage.session (memory, extension pages only) until the auto-lock.
 import * as K from '../../web/src/core.mjs';
+const X = globalThis.browser ?? globalThis.chrome; // Firefox exposes browser.*, Chrome chrome.*
 
 const DEFAULT_NET = { rpc: 'https://unsolvablequantum.com', name: 'Unsolvable testnet' };
 const CHAIN = K.CONFIG.CHAIN_ID, CHAIN_HEX = '0x' + CHAIN.toString(16);
@@ -14,9 +15,9 @@ const READS = new Set(['eth_blockNumber', 'eth_call', 'eth_estimateGas', 'eth_ga
 
 const err = (code, message) => Object.assign(new Error(message), { code });
 const local = {
-  get: async (k) => (await chrome.storage.local.get(k))[k],
-  set: (o) => chrome.storage.local.set(o),
-  del: (k) => chrome.storage.local.remove(k),
+  get: async (k) => (await X.storage.local.get(k))[k],
+  set: (o) => X.storage.local.set(o),
+  del: (k) => X.storage.local.remove(k),
 };
 const network = async () => (await local.get('network')) ?? DEFAULT_NET;
 const base = async () => (await network()).rpc.replace(/\/$/, '');
@@ -38,13 +39,13 @@ async function api(path, body) {
 let cache = null; // { hex, key }
 const keyOf = (seedHex) => { if (cache?.hex !== seedHex) cache = { hex: seedHex, key: K.keygen(K.fromHex(seedHex)) }; return cache.key; };
 async function unlocked() {
-  const s = (await chrome.storage.session.get('unlocked')).unlocked;
+  const s = (await X.storage.session.get('unlocked')).unlocked;
   if (!s || s.until < Date.now()) { if (s) await lock(); return null; }
-  await chrome.storage.session.set({ unlocked: { ...s, until: Date.now() + LOCK_MS } });
+  await X.storage.session.set({ unlocked: { ...s, until: Date.now() + LOCK_MS } });
   return keyOf(s.seed);
 }
-async function openWith(seed) { await chrome.storage.session.set({ unlocked: { seed: K.toHex(seed), until: Date.now() + LOCK_MS } }); }
-async function lock() { cache = null; await chrome.storage.session.remove(['unlocked', 'draft', 'rotateNext']); }
+async function openWith(seed) { await X.storage.session.set({ unlocked: { seed: K.toHex(seed), until: Date.now() + LOCK_MS } }); }
+async function lock() { cache = null; await X.storage.session.remove(['unlocked', 'draft', 'rotateNext']); }
 async function unlock(password) {
   const v = await local.get('vault'); if (!v) throw err(4100, 'no wallet yet');
   const seed = await K.decryptSeed(v.box, password); await openWith(seed); return keyOf(K.toHex(seed));
@@ -86,11 +87,11 @@ const pending = new Map(); let seq = 0;
 async function ask(kind, origin, payload) {
   const id = String(++seq) + '-' + Date.now();
   const p = new Promise((resolve, reject) => pending.set(id, { kind, origin, payload, resolve, reject }));
-  const win = await chrome.windows.create({ url: chrome.runtime.getURL('approve.html#' + id), type: 'popup', width: 380, height: 640, focused: true });
+  const win = await X.windows.create({ url: X.runtime.getURL('approve.html#' + id), type: 'popup', width: 380, height: 640, focused: true });
   pending.get(id).win = win.id;
   return p;
 }
-chrome.windows.onRemoved.addListener((wid) => { for (const [id, a] of pending) if (a.win === wid) { pending.delete(id); a.reject(err(4001, 'the user rejected the request')); } });
+X.windows.onRemoved.addListener((wid) => { for (const [id, a] of pending) if (a.win === wid) { pending.delete(id); a.reject(err(4001, 'the user rejected the request')); } });
 
 async function dapp(origin, method, params = []) {
   const v = await vault(); const connected = (await local.get('connected')) ?? {};
@@ -100,7 +101,7 @@ async function dapp(origin, method, params = []) {
     case 'net_version': return String(CHAIN);
     case 'eth_accounts': return isOn ? [v.address] : [];
     case 'eth_requestAccounts': {
-      if (!v) { chrome.action.openPopup?.().catch(() => {}); throw err(4100, 'create a wallet in Unsolvable Wallet first'); }
+      if (!v) { X.action.openPopup?.().catch(() => {}); throw err(4100, 'create a wallet in Unsolvable Wallet first'); }
       if (isOn) return [v.address];
       await ask('connect', origin, { address: v.address });
       await local.set({ connected: { ...connected, [origin]: { at: Date.now() } } });
@@ -157,15 +158,15 @@ async function ui(m) {
       return { hasVault: !!v, address: v?.address ?? null, unlocked: !!k, network: net, chainId: Number(CHAIN), rotating: !!(await local.get('vaultNext')) };
     }
     case 'create': {
-      const k = K.keygen(); await chrome.storage.session.set({ draft: K.toHex(k.seed) });
+      const k = K.keygen(); await X.storage.session.set({ draft: K.toHex(k.seed) });
       return { recovery: K.seedToRecovery(k.seed), address: K.checksumAddress(K.deriveAddress(k.alg, k.publicKey)) };
     }
     case 'finishCreate': {
-      const draft = (await chrome.storage.session.get('draft')).draft; if (!draft) throw err(-32000, 'start again');
+      const draft = (await X.storage.session.get('draft')).draft; if (!draft) throw err(-32000, 'start again');
       if ((m.password ?? '').length < 8) throw err(-32602, 'use at least 8 characters');
       const seed = K.fromHex(draft), k = keyOf(draft), address = K.checksumAddress(K.deriveAddress(k.alg, k.publicKey));
       await local.set({ vault: { address, box: await K.encryptSeed(seed, m.password) } });
-      await chrome.storage.session.remove('draft'); await openWith(seed); return { address };
+      await X.storage.session.remove('draft'); await openWith(seed); return { address };
     }
     case 'restore': {
       if ((m.password ?? '').length < 8) throw err(-32602, 'use at least 8 characters');
@@ -194,12 +195,12 @@ async function ui(m) {
     case 'tx': return api('/tx/' + m.hash).catch(() => null);
     case 'rotateStart': {
       if (!(await unlocked())) throw err(4100, 'locked');
-      const next = K.keygen(); await chrome.storage.session.set({ rotateNext: K.toHex(next.seed) });
+      const next = K.keygen(); await X.storage.session.set({ rotateNext: K.toHex(next.seed) });
       return { recovery: K.seedToRecovery(next.seed) };
     }
     case 'rotateConfirm': {
       const v = await vault(); await K.decryptSeed(v.box, m.password ?? ''); // checks the password
-      const nh = (await chrome.storage.session.get('rotateNext')).rotateNext; if (!nh) throw err(-32000, 'start again');
+      const nh = (await X.storage.session.get('rotateNext')).rotateNext; if (!nh) throw err(-32000, 'start again');
       const key = await unlocked(); if (!key) throw err(4100, 'locked');
       const next = keyOf(nh), commit = K.keyCommit(next.alg, next.publicKey); cache = null;
       const hash = await submit(key, v.address, { kind: K.CONFIG.TX_KIND_ROTATE, newKey: commit, gasLimit: K.CONFIG.ROTATE_GAS, value: 0n });
@@ -221,10 +222,11 @@ async function ui(m) {
   }
 }
 
-chrome.runtime.onMessage.addListener((m, sender, reply) => {
-  const own = sender.id === chrome.runtime.id && (sender.url ?? '').startsWith(chrome.runtime.getURL('')); // popup and approval pages
+X.runtime.onMessage.addListener((m, sender, reply) => {
+  const own = sender.id === X.runtime.id && (sender.url ?? '').startsWith(X.runtime.getURL('')); // popup and approval pages
   let job;
-  if (m?.type === 'dapp' && !own && sender.tab && sender.origin && /^https?:/.test(sender.origin)) job = dapp(sender.origin, String(m.method), Array.isArray(m.params) ? m.params : m.params == null ? [] : [m.params]);
+  const origin = sender.origin ?? (sender.url ? new URL(sender.url).origin : null);
+  if (m?.type === 'dapp' && !own && sender.tab && origin && /^https?:/.test(origin)) job = dapp(origin, String(m.method), Array.isArray(m.params) ? m.params : m.params == null ? [] : [m.params]);
   else if (m?.type === 'ui' && own) job = ui(m);
   else return false;
   job.then((result) => reply({ result }), (e) => reply({ error: { code: e.code ?? -32603, message: e.message } }));

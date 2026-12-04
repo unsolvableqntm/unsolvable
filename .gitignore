@@ -2,6 +2,7 @@ node_modules/
 data/
 .keys/
 extension/dist/
+extension/dist-firefox/
 web/downloads/
 deliver/
 contracts/cache/

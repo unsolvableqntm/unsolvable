@@ -79,7 +79,7 @@ Full specification: https://unsolvablequantum.com/docs
     npm ci
     npm run build:extension
 
-Then load `extension/dist` in `chrome://extensions` (Developer mode, Load unpacked). The extension injects an EIP-1193 provider as `window.unsolvable`, announced with EIP-6963. `personal_sign` returns an SLH-DSA signature that contracts verify at `0x…0f01`.
+Chrome: load `extension/dist` in `chrome://extensions` (Developer mode, Load unpacked). Firefox (128 or newer): `extension/dist-firefox`, in `about:debugging` → This Firefox → Load Temporary Add-on, pick its `manifest.json`. The extension injects an EIP-1193 provider as `window.unsolvable`, announced with EIP-6963. `personal_sign` returns an SLH-DSA signature that contracts verify at `0x…0f01`.
 
 ## Status
 

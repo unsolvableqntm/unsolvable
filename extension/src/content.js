@@ -4,9 +4,8 @@ window.addEventListener('message', (e) => {
   const { id, method, params } = e.data;
   const answer = (r) => window.postMessage({ target: 'unsolvable-inpage', id, ...r }, location.origin);
   try {
-    chrome.runtime.sendMessage({ type: 'dapp', method, params }, (r) => {
-      if (chrome.runtime.lastError) return answer({ error: { code: -32603, message: 'Unsolvable Wallet is not responding: reload the page' } });
-      answer(r ?? { error: { code: -32603, message: 'no answer' } });
-    });
+    (globalThis.browser ?? chrome).runtime.sendMessage({ type: 'dapp', method, params }).then(
+      (r) => answer(r ?? { error: { code: -32603, message: 'no answer' } }),
+      () => answer({ error: { code: -32603, message: 'Unsolvable Wallet is not responding: reload the page' } }));
   } catch { answer({ error: { code: -32603, message: 'Unsolvable Wallet was updated: reload the page' } }); }
 });

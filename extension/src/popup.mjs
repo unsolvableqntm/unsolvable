@@ -1,3 +1,4 @@
+const X = globalThis.browser ?? globalThis.chrome;
 // Unsolvable Wallet popup: create or restore, unlock, balance, send, faucet, settings, key rotation.
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -5,7 +6,7 @@ const short = (h, a = 6, b = 4) => (h && h.length > a + b + 2 ? h.slice(0, a + 2
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function fmt(v, max = 4) { v = BigInt(v); const i = v / 10n ** 18n, f = (v % 10n ** 18n).toString().padStart(18, '0').slice(0, max).replace(/0+$/, ''); return i.toLocaleString('en-US') + (f ? '.' + f : ''); }
 async function call(op, data = {}) {
-  const r = await chrome.runtime.sendMessage({ type: 'ui', op, ...data });
+  const r = await X.runtime.sendMessage({ type: 'ui', op, ...data });
   if (!r) throw new Error('no answer from the wallet');
   if (r.error) throw new Error(r.error.message);
   return r.result;
@@ -108,7 +109,7 @@ async function settings() {
   <div class="card"><label>Connected sites</label><div class="list">${Object.keys(sites).length ? Object.keys(sites).map((o) => `<div class="item"><span>${esc(o)}</span><button class="link" data-o="${esc(o)}">Disconnect</button></div>`).join('') : '<div class="foot" style="margin:0">None yet.</div>'}</div></div>
   <div class="card"><label>Rotate your key</label><p style="font-size:13px">Same address, new key. The network refuses the old key from the block that records the change. Use it if your recovery key may have leaked.</p><button id="rot">Rotate the key</button><div id="rbox"></div></div>
   <div class="row"><button id="lock">Lock</button><button id="forget">Remove wallet</button></div>`;
-  const net = async (rpc) => { msg('#nm', 'Checking the node…'); try { if (!/^https:\/\/(unsolvablequantum\.com|pqai-testnet\.fly\.dev|unsolvable-node-2\.fly\.dev)(\/|$)/.test(rpc)) { const ok = await chrome.permissions.request({ origins: [new URL(rpc).origin + '/*'] }); if (!ok) throw new Error('permission refused'); } state.network = await call('setNetwork', { rpc }); $('#net').innerHTML = `<i></i>${esc(state.network.name)}`; msg('#nm', 'Connected.', 'ok'); } catch (e) { msg('#nm', esc(e.message), 'bad'); } };
+  const net = async (rpc) => { msg('#nm', 'Checking the node…'); try { if (!/^https:\/\/(unsolvablequantum\.com|pqai-testnet\.fly\.dev|unsolvable-node-2\.fly\.dev)(\/|$)/.test(rpc)) { const ok = await X.permissions.request({ origins: [new URL(rpc).origin + '/*'] }); if (!ok) throw new Error('permission refused'); } state.network = await call('setNetwork', { rpc }); $('#net').innerHTML = `<i></i>${esc(state.network.name)}`; msg('#nm', 'Connected.', 'ok'); } catch (e) { msg('#nm', esc(e.message), 'bad'); } };
   $('#save').onclick = () => net($('#rpc').value.trim());
   $('#def').onclick = () => { $('#rpc').value = 'https://unsolvablequantum.com'; net('https://unsolvablequantum.com'); };
   $('#pane').querySelectorAll('[data-o]').forEach((b) => (b.onclick = async () => { await call('disconnect', { origin: b.dataset.o }); settings(); }));

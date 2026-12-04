@@ -1,8 +1,9 @@
+const X = globalThis.browser ?? globalThis.chrome;
 // Approval window for a dapp request: connect, send a transaction, or sign a message.
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function fmt(v, max = 6) { v = BigInt(v); const i = v / 10n ** 18n, f = (v % 10n ** 18n).toString().padStart(18, '0').slice(0, max).replace(/0+$/, ''); return i.toLocaleString('en-US') + (f ? '.' + f : ''); }
-async function call(op, data = {}) { const r = await chrome.runtime.sendMessage({ type: 'ui', op, ...data }); if (r?.error) throw new Error(r.error.message); return r?.result; }
+async function call(op, data = {}) { const r = await X.runtime.sendMessage({ type: 'ui', op, ...data }); if (r?.error) throw new Error(r.error.message); return r?.result; }
 const id = location.hash.slice(1), view = $('#view');
 
 function text(hex) { try { if (!/^0x([0-9a-fA-F]{2})*$/.test(hex)) return hex; const b = new Uint8Array(hex.slice(2).match(/../g)?.map((x) => parseInt(x, 16)) ?? []); const s = new TextDecoder('utf-8', { fatal: true }).decode(b); return /[\x00-\x08\x0e-\x1f]/.test(s) ? hex : s; } catch { return hex; } }
