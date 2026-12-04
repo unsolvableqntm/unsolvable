@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mining leaderboard</title>
+<style>
+.cd { font: 500 24px var(--font-mono); letter-spacing: -.03em; margin-top: 6px; }
+.weeks a { margin-right: 14px; }
+</style></head>
+<body><main><div class="wrap" id="view">
+<h1>Mining leaderboard</h1>
+<p class="lede">Who is sealing Unsolvable's blocks this week. Mine from a tab and your address climbs the table; the team's own keys are listed apart.</p>
+<div class="grid g4" id="pstats"><div class="card stat"><div class="k">Loading</div><div class="v">…</div></div></div>
+<div class="card" id="mine" style="margin-top:16px" hidden></div>
+<div class="card" style="margin-top:16px"><div class="hd"><h2 id="ttitle">This week</h2><span class="note" id="tnote"></span></div><table><thead><tr><th>#</th><th>Miner</th><th>Blocks</th><th class="hide-sm">Share of the week</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="card" style="margin-top:16px"><div class="hd"><h2>How the table is made</h2></div><div class="bd">
+<p class="dim" style="margin-top:0">Weeks run from Monday 00:00 UTC to the next Monday. Every canonical block counts for the address that sealed it. The team's keys are excluded from the ranking, and this is what each of them mined this week:</p>
+<div class="kv" id="team"></div>
+<p class="note" style="margin:14px 0 0">Every node computes this table from the chain itself. API: <span class="mono">/api/prize?week=N</span>. Past weeks: <span class="weeks" id="weeks"></span></p></div></div>
+</div></main>
+<script type="module" src="/js/leaderboard.js"></script>
+</body></html>

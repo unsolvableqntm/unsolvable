@@ -11,7 +11,7 @@ view.innerHTML = `<h1>Mine from this tab</h1>
  <div class="card"><div class="bd">
   <div class="field"><label>Reward address</label><input id="addr" placeholder="0x…" value="${saved ? saved.address : ''}"></div>
   ${saved ? '' : `<p class="note" style="margin-top:-6px">No wallet in this browser yet. <a class="link" href="/wallet">Create one</a> or paste any address.</p>`}
-  <p class="note" style="margin:-4px 0 14px">Every block you seal this week counts for the <a class="link" href="/prize">miner prize</a>: half of the token's creator fees on Robinhood Chain, shared between the week's miners.</p>
+  <p class="note" style="margin:-4px 0 14px">Every block you seal shows up in the weekly <a class="link" href="/leaderboard">mining leaderboard</a>.</p>
   <div class="field"><label>Threads: <span id="thv">${Math.max(1, cores - 1)}</span> of ${cores}</label><input type="range" id="th" min="1" max="${cores}" value="${Math.max(1, cores - 1)}"></div>
   <label class="row" id="gpurow" style="margin:-4px 0 16px;display:none"><input type="checkbox" id="gpu" checked> <span>Use the graphics card (WebGPU) <span class="note" id="gpuinfo"></span></span></label>
   <div class="row"><button class="btn primary" id="go">Start mining</button><span class="note" id="state">ready</span></div>
