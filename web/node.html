@@ -10,13 +10,17 @@
 <div class="grid g2">
 <div class="card"><div class="hd"><h2>Install</h2><span class="note">Node.js 20 or newer, macOS / Linux / Windows</span></div><div class="bd">
 <pre id="cmds"></pre>
-<p class="note">Check the archive before you run it: its SHA-256 is listed in <a class="link" href="/downloads/SHA256SUMS">SHA256SUMS</a>.</p>
+<p class="note">Check the archive before you run it: its SHA-256 is listed in <a class="link" href="/downloads/SHA256SUMS">SHA256SUMS</a>, and that file is signed with SLH-DSA by the release key.</p>
 <h3>Mine with your node</h3>
 <pre>node server.mjs --peer <span class="o"></span> --mine 0xYOUR_ADDRESS --threads 4</pre>
 <h3>Use it</h3>
 <pre>JSON-RPC   http://localhost:8545/rpc
 Explorer   http://localhost:8545/explorer</pre>
 </div></div>
+<div class="card" id="verify" style="margin-bottom:16px"><div class="hd"><h2>Signed releases</h2><span class="note">SLH-DSA, like every account on the chain</span></div><div class="bd">
+<p class="dim" style="margin-top:0">Every download is listed in <a class="link" href="/downloads/SHA256SUMS">SHA256SUMS</a>. That file is signed with SLH-DSA-SHAKE-128f by the release key <span class="mono" style="overflow-wrap:anywhere">0x52e92ae74faf2c012f59c7a72c3383f4af42549886831a363d181910a045b923</span>, which is pinned in <a class="link" href="https://github.com/unsolvableqntm/unsolvable/blob/main/tools/verify-release.mjs" target="_blank" rel="noopener">tools/verify-release.mjs</a> on GitHub. Your browser just checked it:</p>
+<div class="msg" id="relsig">Checking the signature…</div>
+<pre style="margin-top:14px">node tools/verify-release.mjs ./folder-with-the-downloads</pre></div></div>
 <div class="card"><div class="hd"><h2>Network</h2></div><div class="kv" id="net"></div></div>
 </div>
 <div class="card" style="margin-top:16px"><div class="hd"><h2>JSON-RPC</h2><span class="note">Ethereum tooling reads this chain as is</span></div><div class="bd">
@@ -47,4 +51,18 @@ $('#net').innerHTML = [
  ['Execution', 'EVM, Shanghai rules, without elliptic-curve precompiles'], ['Block reward', '2 coins, plus the tips; the base fee (1 gwei) and the signature-check gas are burned'],
  ['Height', num(s.height)], ['Peers of this node', s.peers.length ? s.peers.map((p) => p.url).join('<br>') : 'none yet'],
 ].map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join('');
-</script></body></html>
+</script><script type="module">
+import { SLH, fromHex } from '/js/core.js';
+const PIN = '0x52e92ae74faf2c012f59c7a72c3383f4af42549886831a363d181910a045b923';
+const el = document.getElementById('relsig');
+try {
+  const [sums, sig, pub] = await Promise.all(['SHA256SUMS', 'SHA256SUMS.sig', 'release-key.pub'].map((f) => fetch('/downloads/' + f).then((r) => (f === 'SHA256SUMS' ? r.arrayBuffer() : r.text()))));
+  const h = (x) => '0x' + x.trim().replace(/^0x/, '');
+  if (h(pub) !== PIN) throw new Error('the published key is not the pinned release key');
+  const t0 = performance.now(), ok = SLH.verify(fromHex(h(sig)), new Uint8Array(sums), fromHex(PIN));
+  const files = new TextDecoder().decode(sums).trim().split('\n').map((l) => l.split(/\s+/)[1]).join(', ');
+  el.className = 'msg ' + (ok ? 'ok' : 'bad');
+  el.textContent = ok ? `Signature valid, checked in ${Math.round(performance.now() - t0)} ms: ${files}.` : 'Signature INVALID: do not run these files.';
+} catch (e) { el.className = 'msg bad'; el.textContent = e.message; }
+</script>
+</body></html>

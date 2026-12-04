@@ -25,7 +25,8 @@
     "start": "node server.mjs",
     "test": "node --test --test-concurrency=1 qa/core.test.mjs",
     "build:web": "node tools/build-web.mjs",
-    "build:extension": "node tools/build-extension.mjs"
+    "build:extension": "node tools/build-extension.mjs",
+    "verify-release": "node tools/verify-release.mjs"
   },
   "engines": {
     "node": ">=20"

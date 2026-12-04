@@ -8,6 +8,7 @@ Every account signs with **SLH-DSA** (NIST FIPS 205), a signature scheme built o
 
 - Testnet explorer, wallet and browser mining: https://pqai-testnet.fly.dev
 - Protocol, byte for byte: https://pqai-testnet.fly.dev/docs
+- Every rule and the test behind it: https://pqai-testnet.fly.dev/verification
 - X: https://x.com/unsolvableqntm
 
 The testnet is public and its coins have no value.
@@ -26,7 +27,8 @@ The testnet is public and its coins have no value.
 | `web/` | Explorer, wallet, miner (CPU and WebGPU) and docs, served by the node |
 | `extension/` | Unsolvable Wallet for Chrome (Manifest V3) |
 | `contracts/` | The ERC-20 the web wallet deploys |
-| `qa/core.test.mjs` | Consensus tests |
+| `qa/core.test.mjs` | Consensus tests, run on every push |
+| `tools/verify-release.mjs` | Checks a release: SLH-DSA signature by the pinned key, then SHA-256 of each file |
 
 ## Run a node
 
@@ -43,6 +45,17 @@ Options: `--mine 0xADDRESS` mines to that address, `--threads N`, `--port 8545`,
 - Explorer: `http://localhost:8545/explorer`
 
 The genesis hash is printed at start-up and must be `0x80431762d330fc543e5243f699bb3cff37ede4b598c8daa567c97aeba7b434f7`.
+
+## Verify a release
+
+Every download (the node archive, the wallet extension) is listed in `SHA256SUMS`, and that file is signed with SLH-DSA-SHAKE-128f by the release key
+
+    0x52e92ae74faf2c012f59c7a72c3383f4af42549886831a363d181910a045b923
+
+which is pinned in `tools/verify-release.mjs`:
+
+    node tools/verify-release.mjs                      # checks the signature published on the site
+    node tools/verify-release.mjs ./my-downloads       # also checks the files you downloaded
 
 ## Tests
 

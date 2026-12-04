@@ -43,7 +43,7 @@ if (peers.length || env.P2P !== 'off') { api.p2p = new P2P(chain, { peers, self:
 if (mine) { api.miner = new Miner(chain, { address: mine, threads, extra: env.MINER_TAG ?? 'node', log }); log(`mining to ${mine} on ${threads} thread(s)`); }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.gz': 'application/gzip', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.avif': 'image/avif' };
-const PAGES = [[/^\/(block|tx|address)\/[^/]+$/, 'explorer.html'], [/^\/explorer\/?$/, 'explorer.html'], [/^\/wallet\/?$/, 'wallet.html'], [/^\/mine\/?$/, 'mine.html'], [/^\/node\/?$/, 'node.html'], [/^\/docs\/?$/, 'docs.html'], [/^\/(developers|status|changelog|security|integrations|token|extension|privacy)\/?$/, '$1.html']];
+const PAGES = [[/^\/(block|tx|address)\/[^/]+$/, 'explorer.html'], [/^\/explorer\/?$/, 'explorer.html'], [/^\/wallet\/?$/, 'wallet.html'], [/^\/mine\/?$/, 'mine.html'], [/^\/node\/?$/, 'node.html'], [/^\/docs\/?$/, 'docs.html'], [/^\/(developers|status|changelog|security|integrations|token|extension|privacy|verification|media)\/?$/, '$1.html']];
 function serveStatic(req, res, url) {
   let p = decodeURIComponent(url.pathname);
   for (const [re, file] of PAGES) if (re.test(p)) { p = '/' + p.replace(re, file); break; }

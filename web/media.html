@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Media kit</title>
+<style>
+.assets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.asset .pv { aspect-ratio: 16 / 10; display: flex; align-items: center; justify-content: center; background: #f9f7f3; border-bottom: 1px solid var(--color-muted); border-radius: 14px 14px 0 0; overflow: hidden; }
+.asset .pv img { max-width: 78%; max-height: 78%; display: block; }
+.asset .pv img.full { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: cover; }
+.asset .bd { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 18px; }
+.sw { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.sw div { border-radius: 12px; height: 84px; outline: 1px solid var(--color-muted); display: flex; align-items: flex-end; padding: 10px 12px; font: 500 12px var(--font-mono); }
+.copy { position: relative; } .copy button { position: absolute; top: 14px; right: 14px; height: 30px; font-size: 12px; }
+@media (max-width: 900px) { .assets { grid-template-columns: minmax(0, 1fr); } .sw { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style></head>
+<body><main><div class="wrap" id="view">
+<h1>Media kit</h1>
+<p class="lede">Logos, colours and the facts in one place. Use them as they are; please do not redraw the mark or change its colours.</p>
+<div class="assets">
+<div class="card asset"><div class="pv"><img src="/img/brand/avatar-1000.png" alt="The U mark"></div><div class="bd"><div><h2>Mark</h2><div class="note">PNG, 1000 × 1000</div></div><a class="btn" href="/img/brand/avatar-1000.png" download>Download</a></div></div>
+<div class="card asset"><div class="pv"><img src="/img/brand/wordmark.svg" alt="Unsolvable wordmark"></div><div class="bd"><div><h2>Wordmark</h2><div class="note">SVG, ink #2b2a28</div></div><a class="btn" href="/img/brand/wordmark.svg" download>Download</a></div></div>
+<div class="card asset"><div class="pv"><img class="full" src="/img/brand/banner-3000x1000.jpg" alt="Banner: Post-quantum was the wrong word."></div><div class="bd"><div><h2>Banner</h2><div class="note">JPG, 3000 × 1000</div></div><a class="btn" href="/img/brand/banner-3000x1000.jpg" download>Download</a></div></div>
+</div>
+<div class="card" style="margin-bottom:16px"><div class="hd"><h2>Colours</h2><span class="note">the dither runs ink → raspberry → violet → pink → paper</span></div><div class="bd"><div class="sw">
+<div style="background:#2b2a28;color:#f9f7f3">#2B2A28 ink</div><div style="background:#d6336c;color:#f9f7f3">#D6336C raspberry</div><div style="background:#8f8cf0;color:#2b2a28">#8F8CF0 violet</div><div style="background:#f1b6e1;color:#2b2a28">#F1B6E1 pink</div><div style="background:#f9f7f3;color:#2b2a28">#F9F7F3 paper</div></div>
+<p class="note" style="margin:14px 0 0">Type: STIX Two Text for headlines, Switzer for the wordmark and the interface, Geist Mono for addresses and code.</p></div></div>
+<div class="grid g2">
+<div class="card copy"><div class="hd"><h2>In one line</h2></div><div class="bd"><button class="btn" data-c="one">Copy</button><p id="one" style="margin:0">Unsolvable is a blockchain with nothing for an AI to solve: accounts sign with hashes only (SLH-DSA), blocks are sealed with Keccak proof of work, and contracts run in the EVM.</p></div></div>
+<div class="card copy"><div class="hd"><h2>In a paragraph</h2></div><div class="bd"><button class="btn" data-c="par">Copy</button><p id="par" style="margin:0">On 2 December 2026, US agencies said AI labs had reported discoveries touching the cryptography in use today. Bitcoin and Ethereum accounts rest on elliptic curves, and most post-quantum designs on lattices: structured mathematics. Unsolvable rests on one hash function. Every account signs with SLH-DSA (NIST FIPS 205), every block is sealed with Keccak-256 proof of work, ecrecover is removed from the EVM, and keys can be rotated without changing address. The testnet is public and anyone can mine it from a browser tab.</p></div></div>
+</div>
+<div class="card" style="margin-top:16px"><div class="hd"><h2>Facts</h2></div><div class="kv">
+<div>Network</div><div>Public testnet, chain id 1600, coins have no value</div>
+<div>Signatures</div><div>SLH-DSA-SHAKE-128f (FIPS 205): 32-byte public key, 17,088-byte signature</div>
+<div>Consensus</div><div>Keccak-256 proof of work, 10-second target, heaviest chain wins</div>
+<div>Execution</div><div>EVM at Shanghai rules; ecrecover and BN254 removed; SLH-DSA verify precompile at 0x…0f01</div>
+<div>Mining</div><div>From a browser tab, on the processor or the graphics card (WebGPU), or with the node</div>
+<div>Wallets</div><div>In the browser at /wallet, and Unsolvable Wallet for Chrome</div>
+<div>Source</div><div><a class="link" href="https://github.com/unsolvableqntm/unsolvable" target="_blank" rel="noopener">github.com/unsolvableqntm/unsolvable</a>, MIT licence</div>
+<div>X</div><div><a class="link" href="https://x.com/unsolvableqntm" target="_blank" rel="noopener">@unsolvableqntm</a></div>
+</div></div>
+</div></main>
+<script>
+document.querySelectorAll('[data-c]').forEach((b) => (b.onclick = async () => { await navigator.clipboard.writeText(document.getElementById(b.dataset.c).textContent); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1400); }));
+</script>
+</body></html>

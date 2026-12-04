@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verification</title>
+<style>
+.vt td:first-child { font-weight: 600; width: 22%; }
+.vt td:nth-child(3) { width: 24%; }
+.vt td:last-child { width: 16%; white-space: nowrap; }
+.st { font-weight: 600; font-size: 13px; }
+.st.ci { color: var(--ok); } .st.live { color: var(--color-accent-strong); } .st.local { color: var(--color-foreground); } .st.todo { color: var(--color-muted-foreground); }
+.st::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 7px; vertical-align: 1px; }
+.legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 24px; }
+.legend div { font-size: 13px; color: var(--color-muted-foreground); }
+.chk { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; }
+.chk > div { padding: 12px 20px; border-bottom: 1px solid var(--color-muted); font-size: 14px; }
+.chk > div:nth-last-child(-n+2) { border-bottom: 0; }
+@media (max-width: 900px) { .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vt td:nth-child(3) { display: none; } .vt td:last-child { white-space: normal; } }
+</style></head>
+<body><main><div class="wrap" id="view">
+<h1>Verification</h1>
+<p class="lede">Every rule a node enforces, the test that covers it and where that test runs. The consensus tests run on every push to the public repository; anything not covered yet says so.</p>
+<div class="legend">
+<div><span class="st ci">CI</span><br>Runs on every push, in public, on GitHub Actions.</div>
+<div><span class="st live">Live</span><br>Checked against the public testnet, some of it from this page as you read it.</div>
+<div><span class="st local">Tested locally</span><br>An end-to-end run on a local node; the script is described, the result recorded here.</div>
+<div><span class="st todo">Not done</span><br>Planned, not started, or waiting on someone outside the team.</div>
+</div>
+
+<div class="card" style="margin-bottom:16px"><div class="hd"><h2>Checked from this page, right now</h2><a class="link note" href="https://github.com/unsolvableqntm/unsolvable/actions/workflows/test.yml" target="_blank" rel="noopener">CI runs on GitHub</a></div>
+<div class="chk" id="live"><div>Loading…</div><div></div></div></div>
+
+<div class="card"><table class="vt"><thead><tr><th>Area</th><th>What is checked</th><th>Evidence</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note" style="margin-top:16px">Consensus tests: <a class="link" href="https://github.com/unsolvableqntm/unsolvable/blob/main/qa/core.test.mjs" target="_blank" rel="noopener">qa/core.test.mjs</a>. Run them yourself: <span class="mono">npm ci &amp;&amp; npm test</span>. Specification: <a class="link" href="/docs">Protocol</a>. Threats and limits: <a class="link" href="/security">Security</a>.</p>
+</div></main>
+<script type="module">
+const T = (l) => `https://github.com/unsolvableqntm/unsolvable/blob/main/qa/core.test.mjs#L${l}`;
+const ROWS = [
+  ['Signatures', 'Every transaction carries an SLH-DSA-SHAKE-128f signature over a domain-separated digest; nodes verify it before any gas is charged.', [['transfer signed with SLH-DSA', T(38)], ['invalid signature refused', T(93)]], 'ci'],
+  ['Authorization at block import', 'A block carrying a transaction signed by a key the account no longer answers to is invalid, even if a miner skips the pool.', [['unauthorised tx forced into a block', T(114)]], 'ci'],
+  ['Key rotation', 'A rotation records the new key’s commitment; from that block on the old key is refused, the address does not change.', [['rotation test', T(102)], ['public testnet: the rotation in block 27', '/tx/0x0a512223ac00748be2694ead88c849ddb5c7d43dd89c477fd769d2d86a5fed5b']], 'ci'],
+  ['Replay protection', 'The chain id is inside every signed digest; a signature made for another chain is refused.', [['wrong chain refused', T(93)]], 'ci'],
+  ['Foreign keys', 'A key cannot sign for an address it does not control, even with a valid signature.', [['foreign key refused', T(93)]], 'ci'],
+  ['Encoding', 'A transaction has exactly one valid encoding and one hash; padded or re-encoded bytes are refused.', [['strict decoding', T(158)]], 'ci'],
+  ['Proof of work', 'keccak256(seal ‖ nonce) must be under the target; a block that misses it is rejected.', [['bad seal rejected', T(114)]], 'ci'],
+  ['State', 'Every node re-executes each block and compares the state root; a forged state root is rejected even with valid work.', [['forged state root rejected', T(114)]], 'ci'],
+  ['Fork choice', 'The heaviest chain by total difficulty wins; a node reorganises to a heavier branch and replays it.', [['reorganisation', T(141)]], 'ci'],
+  ['Rewards', 'Block reward and tips are paid by the next block to whoever mined the previous one.', [['deferred reward', T(49)]], 'ci'],
+  ['Gas', 'The pool refuses a gas limit under the intrinsic cost; the signature check costs 150,000 gas, burned.', [['intrinsic gas', T(63)], ['fee charged', T(38)]], 'ci'],
+  ['No curves in the EVM', 'ecrecover (0x01) and the BN254 operations (0x06–0x08) are removed; sha256 and the rest stay.', [['precompiles removed', T(67)], ['checked live below', '#live']], 'ci'],
+  ['Hash-based checks for contracts', 'The precompile at 0x…0f01 verifies an SLH-DSA signature for any contract.', [['precompile test', T(83)], ['wallet extension: personal_sign verified on chain', '/extension']], 'ci'],
+  ['Difficulty', 'Faster blocks raise the difficulty, silence halves it every 40 s, so the chain recovers within minutes when a large miner leaves.', [['difficulty rule', T(166)], ['public testnet: recovered from a 396 M difficulty on 3 Dec', '/status']], 'ci'],
+  ['Genesis', 'The genesis in the repository produces the public testnet’s genesis hash.', [['CI step', 'https://github.com/unsolvableqntm/unsolvable/blob/main/.github/workflows/test.yml']], 'ci'],
+  ['Multi-node', 'Two public nodes on two continents follow the same chain and push blocks to each other.', [['checked live below', '#live'], ['status', '/status']], 'live'],
+  ['Sync from genesis', 'A node downloaded from this site syncs from block 0 and re-checks every block and signature itself.', [['node download', '/node']], 'local'],
+  ['Browser GPU miner', 'The first hash of every WebGPU job is compared with the JavaScript Keccak before anything is submitted.', [['miner', '/mine']], 'local'],
+  ['Wallet extension', '22 end-to-end checks against a local node: create, faucet, send, dapp connect, dapp transaction, signature verified on chain, rejection, wrong password, rotation then a send with the new key.', [['extension', '/extension']], 'local'],
+  ['Release integrity', 'Downloads are listed in SHA256SUMS, and that file is signed with SLH-DSA by the release key.', [['downloads', '/node#verify']], 'local'],
+  ['Independent review', 'An outside security review of the node and the wallet.', [['not started', '/security']], 'todo'],
+];
+const LBL = { ci: 'CI', live: 'Live', local: 'Tested locally', todo: 'Not done' };
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+document.getElementById('rows').innerHTML = ROWS.map(([a, w, ev, st]) => `<tr><td>${esc(a)}</td><td class="dim">${esc(w)}</td><td>${ev.map(([t, h]) => `<a class="link" href="${h}"${h.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${esc(t)}</a>`).join('<br>')}</td><td><span class="st ${st}">${LBL[st]}</span></td></tr>`).join('');
+
+const rpc = async (url, method, params = []) => (await (await fetch(url + '/rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json()).result;
+const GENESIS = '0x80431762d330fc543e5243f699bb3cff37ede4b598c8daa567c97aeba7b434f7';
+const live = document.getElementById('live'), out = [];
+const show = () => (live.innerHTML = out.map(([t, ok, d]) => `<div>${t}<div class="note">${d}</div></div><div><span class="st ${ok ? 'ci' : 'todo'}">${ok ? 'passing' : 'failing'}</span></div>`).join(''));
+async function check(t, fn) { try { const [ok, d] = await fn(); out.push([t, ok, d]); } catch (e) { out.push([t, false, esc(e.message)]); } show(); }
+(async () => {
+  live.innerHTML = '';
+  await check('This node serves the published genesis', async () => { const b = await rpc('', 'eth_getBlockByNumber', ['0x0', false]); return [b.hash === GENESIS, `block 0 = ${b.hash.slice(0, 18)}…`]; });
+  await check('ecrecover is gone', async () => { const r = await rpc('', 'eth_call', [{ to: '0x0000000000000000000000000000000000000001', data: '0x' + '11'.repeat(128) }, 'latest']); return [r === '0x', `eth_call to 0x01 returned ${r === '0x' ? 'nothing' : r.slice(0, 18) + '…'}`]; });
+  await check('The BN254 pairing is gone', async () => { const r = await rpc('', 'eth_call', [{ to: '0x0000000000000000000000000000000000000008', data: '0x' }, 'latest']); return [r === '0x', `eth_call to 0x08 returned ${r === '0x' ? 'nothing' : r}`]; });
+  await check('Both public nodes follow the same chain', async () => { const s = await (await fetch('/api/stats')).json(); const p = s.peers ?? []; const ok = p.length > 0 && p.every((x) => x.ok && Math.abs(x.height - s.height) <= 2); return [ok, `${s.node} at block ${s.height.toLocaleString('en-US')} · ${p.map((x) => `${new URL(x.url).hostname.split('.')[0]} at ${Number(x.height).toLocaleString('en-US')}`).join(', ')}`]; });
+  await check('Blocks keep coming', async () => { const s = await (await fetch('/api/stats')).json(); const age = Math.max(0, Math.round(Date.now() / 1000 - s.timestamp)); return [age < 120, `last block ${age} s ago, ${s.blockTime.toFixed(1)} s on average`]; });
+  await check('Ethereum-signed transactions are refused', async () => { const r = await (await fetch('/rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_sendRawTransaction', params: ['0xf86c808504a817c800825208943535353535353535353535353535353535353535880de0b6b3a76400008025a028ef61340bd939bc2195fe537567866003e1a15d3c71ff63e1590620aa636276a067cbe9d8997f761aecb703304b3800ccf555c9f3dc64214b297fb1966a3b6d83'] }) })).json(); return [!!r.error && /elliptic/.test(r.error.message), r.error ? esc(r.error.message.slice(0, 90)) + '…' : 'accepted']; });
+})();
+</script>
+</body></html>
