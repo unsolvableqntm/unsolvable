@@ -16,15 +16,15 @@
 </style></head>
 <body><main><div class="wrap" id="view">
 <h1>Verification</h1>
-<p class="lede">Every rule a node enforces, the test that covers it and where that test runs. The consensus tests run on every push to the public repository; anything not covered yet says so.</p>
+<p class="lede">Every rule a node enforces, the test that covers it and where that test runs. The consensus tests are in the public repository and anyone can run them; anything not covered yet says so.</p>
 <div class="legend">
-<div><span class="st ci">CI</span><br>Runs on every push, in public, on GitHub Actions.</div>
+<div><span class="st ci">Tested</span><br>In the public test suite: clone the repository and run <span class="mono">npm test</span>.</div>
 <div><span class="st live">Live</span><br>Checked against the public testnet, some of it from this page as you read it.</div>
 <div><span class="st local">Tested locally</span><br>An end-to-end run on a local node; the script is described, the result recorded here.</div>
 <div><span class="st todo">Not done</span><br>Planned, not started, or waiting on someone outside the team.</div>
 </div>
 
-<div class="card" style="margin-bottom:16px"><div class="hd"><h2>Checked from this page, right now</h2><a class="link note" href="https://github.com/unsolvableqntm/unsolvable/actions/workflows/test.yml" target="_blank" rel="noopener">CI runs on GitHub</a></div>
+<div class="card" style="margin-bottom:16px"><div class="hd"><h2>Checked from this page, right now</h2><a class="link note" href="https://github.com/unsolvableqntm/unsolvable" target="_blank" rel="noopener">Source and tests on GitHub</a></div>
 <div class="chk" id="live"><div>Loading…</div><div></div></div></div>
 
 <div class="card"><table class="vt"><thead><tr><th>Area</th><th>What is checked</th><th>Evidence</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
@@ -47,7 +47,7 @@ const ROWS = [
   ['No curves in the EVM', 'ecrecover (0x01) and the BN254 operations (0x06–0x08) are removed; sha256 and the rest stay.', [['precompiles removed', T(67)], ['checked live below', '#live']], 'ci'],
   ['Hash-based checks for contracts', 'The precompile at 0x…0f01 verifies an SLH-DSA signature for any contract.', [['precompile test', T(83)], ['wallet extension: personal_sign verified on chain', '/extension']], 'ci'],
   ['Difficulty', 'Faster blocks raise the difficulty, silence halves it every 40 s, so the chain recovers within minutes when a large miner leaves.', [['difficulty rule', T(166)], ['public testnet: recovered from a 396 M difficulty on 3 Dec', '/status']], 'ci'],
-  ['Genesis', 'The genesis in the repository produces the public testnet’s genesis hash.', [['CI step', 'https://github.com/unsolvableqntm/unsolvable/blob/main/.github/workflows/test.yml']], 'ci'],
+  ['Genesis', 'The genesis in the repository produces the public testnet’s genesis hash.', [['genesis check in the test workflow', 'https://github.com/unsolvableqntm/unsolvable/blob/main/.github/workflows/test.yml'], ['checked live below', '#live']], 'ci'],
   ['Multi-node', 'Two public nodes on two continents follow the same chain and push blocks to each other.', [['checked live below', '#live'], ['status', '/status']], 'live'],
   ['Sync from genesis', 'A node downloaded from this site syncs from block 0 and re-checks every block and signature itself.', [['node download', '/node']], 'local'],
   ['Browser GPU miner', 'The first hash of every WebGPU job is compared with the JavaScript Keccak before anything is submitted.', [['miner', '/mine']], 'local'],
@@ -55,7 +55,7 @@ const ROWS = [
   ['Release integrity', 'Downloads are listed in SHA256SUMS, and that file is signed with SLH-DSA by the release key.', [['downloads', '/node#verify']], 'local'],
   ['Independent review', 'An outside security review of the node and the wallet.', [['not started', '/security']], 'todo'],
 ];
-const LBL = { ci: 'CI', live: 'Live', local: 'Tested locally', todo: 'Not done' };
+const LBL = { ci: 'Tested', live: 'Live', local: 'Tested locally', todo: 'Not done' };
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 document.getElementById('rows').innerHTML = ROWS.map(([a, w, ev, st]) => `<tr><td>${esc(a)}</td><td class="dim">${esc(w)}</td><td>${ev.map(([t, h]) => `<a class="link" href="${h}"${h.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${esc(t)}</a>`).join('<br>')}</td><td><span class="st ${st}">${LBL[st]}</span></td></tr>`).join('');
 
