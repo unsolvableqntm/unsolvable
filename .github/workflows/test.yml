@@ -1,0 +1,32 @@
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  consensus:
+    name: consensus tests and builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Consensus tests (qa/core.test.mjs)
+        run: npm test
+      - name: Browser bundle
+        run: npm run build:web
+      - name: Chrome extension
+        run: npm run build:extension
+      - name: Genesis hash matches the public testnet
+        run: |
+          node -e "
+          import('./lib/chain.mjs').then(async ({ Chain }) => {
+            const fs = await import('node:fs');
+            const genesis = JSON.parse(fs.readFileSync('genesis.json', 'utf8'));
+            const c = await new Chain({ genesis, log: () => {} }).init();
+            const want = '0x80431762d330fc543e5243f699bb3cff37ede4b598c8daa567c97aeba7b434f7';
+            console.log('genesis', c.genesisHash);
+            if (c.genesisHash !== want) { console.error('expected', want); process.exit(1); }
+          });"
