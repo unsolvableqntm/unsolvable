@@ -30,5 +30,6 @@ mf.browser_specific_settings = { gecko: { id: 'wallet@unsolvablequantum.com', st
 fs.writeFileSync(path.join(FFX, 'manifest.json'), JSON.stringify(mf, null, 2) + '\n');
 const fzip = path.join(ROOT, `deliver/unsolvable-wallet-firefox-${version}.zip`); fs.rmSync(fzip, { force: true });
 execFileSync('zip', ['-qr', fzip, '.'], { cwd: FFX });
+fs.copyFileSync(fzip, path.join(dl, path.basename(fzip)));
 console.log('firefox', version, '→', path.relative(ROOT, fzip), (fs.statSync(fzip).size / 1024).toFixed(0) + ' KB');
 console.log('extension', version, '→', path.relative(ROOT, DIST), '+', path.relative(ROOT, zip), (fs.statSync(zip).size / 1024).toFixed(0) + ' KB');

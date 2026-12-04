@@ -7,17 +7,18 @@
 @media (max-width: 900px) { .shots { grid-template-columns: minmax(0, 1fr); } }
 </style></head>
 <body><main><div class="wrap" id="view">
-<h1>Unsolvable Wallet for Chrome</h1>
+<h1>Unsolvable Wallet for Chrome and Firefox</h1>
 <p class="lede">A browser wallet with no elliptic curve. Your key is made on your device and signs with SLH-DSA (NIST FIPS 205), a signature built on hashes alone. Send and receive, rotate your key without changing your address, and connect to dapps through the standard provider interface.</p>
-<div class="row" style="margin-bottom:28px"><a class="btn primary" id="dl" href="/downloads/unsolvable-wallet-0.1.0.zip">Download version 0.1.0</a><span class="note">The Chrome Web Store listing is on its way. Until then, it installs by hand in a minute.</span></div>
+<div class="row" style="margin-bottom:28px"><a class="btn primary" id="dl" href="/downloads/unsolvable-wallet-0.1.0.zip">Download for Chrome</a><a class="btn" href="/downloads/unsolvable-wallet-firefox-0.1.0.zip">Download for Firefox</a><span class="note">Store listings are on their way. Until then, it installs by hand in a minute. Same code for both browsers.</span></div>
 <div class="shots"><img src="/img/extension/1-wallet.png" alt="Balance and address"><img src="/img/extension/5-approve-tx.png" alt="A dapp asks to send a transaction"><img src="/img/extension/3-send.png" alt="Sending, signed with SLH-DSA"></div>
 <div class="grid g2">
-<div class="card"><div class="hd"><h2>Install by hand</h2></div><div class="bd"><ol class="steps">
+<div class="card"><div class="hd"><h2>Install by hand in Chrome</h2></div><div class="bd"><ol class="steps">
 <li>Download the zip above and unzip it.</li>
 <li>Open <span class="mono">chrome://extensions</span> and turn on Developer mode, top right.</li>
 <li>Click Load unpacked and choose the unzipped folder.</li>
 <li>Pin Unsolvable Wallet from the puzzle icon, then create a wallet or restore one with your recovery key.</li></ol>
-<p class="note" style="margin-bottom:0">SHA-256 of the zip: <span class="mono" id="sum">…</span></p></div></div>
+<p class="note">SHA-256 of the zip: <span class="mono" id="sum">…</span></p>
+<p class="note" style="margin-bottom:0"><strong>Firefox 128 or newer</strong>: download the Firefox zip, unzip it, open <span class="mono">about:debugging</span> → This Firefox → Load Temporary Add-on, and pick its manifest.json. Firefox keeps it until you restart; a permanent install comes with the Firefox Add-ons listing.</p></div></div>
 <div class="card"><div class="hd"><h2>What it does</h2></div><div class="bd"><ol class="steps">
 <li>Creates an account from 48 random bytes and shows the recovery key once.</li>
 <li>Encrypts the key on this device (PBKDF2-SHA256, 600,000 rounds, AES-256-GCM) and locks itself after 30 minutes.</li>
