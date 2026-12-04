@@ -16,7 +16,7 @@ function paint() {
     [w.closed ? 'Week closed' : 'This week ends in', `<span class="cd" id="cd">${left()}</span>`, `${dt(w.start)} to ${dt(w.end)}, Monday 00:00 UTC`],
     ['Pool', `${Math.round(w.share * 100)} %`, 'of the creator fees the token earns on Robinhood Chain this week'],
     ['Blocks in the running', w.eligibleBlocks ? num(w.eligibleBlocks) : 'Wide open', w.eligibleBlocks ? `sealed by browsers and community nodes · ${num(w.teamBlocks)} team blocks excluded` : 'the first miner to seal a block takes the whole pool'],
-    ['Miners in the running', n ? num(n) : 'Be first', n ? `${num(linked)} linked to a Robinhood address` : 'mine one block and you lead the table'],
+    ['Miners in the running', n ? num(n) : 'Be first', n ? (linked ? `${num(linked)} linked to a Robinhood address` : 'link your Robinhood address to get paid') : 'mine one block and you lead the table'],
   ].map(([k, v, s]) => `<div class="card stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
   $('#ttitle').textContent = w.closed ? `Week of ${dt(w.start)}: final table` : 'This week, live';
   $('#tnote').textContent = w.closed ? 'payout table' : 'updates with every block';
