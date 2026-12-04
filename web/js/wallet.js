@@ -87,6 +87,10 @@ async function dash() {
     <div class="row"><div class="field" style="flex:2"><label>Name</label><input id="tn" placeholder="Hash Coin"></div><div class="field" style="flex:1"><label>Symbol</label><input id="ts" placeholder="HASH"></div></div>
     <div class="field"><label>Supply</label><input id="tq" placeholder="1000000"></div>
     <button class="btn" id="deploy">Deploy</button><div id="dflow"></div></div></div></div>
+  <div class="card" id="prize" style="margin-top:16px"><div class="hd"><h2>Miner prize</h2><a class="link note" href="/prize">this week's table</a></div><div class="bd">
+    <p class="dim" style="margin-top:0">Every week, half of the creator fees the Unsolvable token earns on Robinhood Chain go to the testnet's miners, pro rata to the blocks they seal. Link the Robinhood Chain address that gets paid: one transaction, signed by this account's hash-based key.</p>
+    <div class="note" id="plink" style="margin-bottom:12px">Checking your link…</div>
+    <div class="row"><div class="field" style="flex:1;margin:0"><input id="prh" placeholder="0x… your Robinhood Chain address" spellcheck="false"></div><button class="btn" id="pgo">Link this address</button></div><div id="pflow"></div></div></div>
   <div class="card" style="margin-top:16px"><div class="hd"><h2>Rotate your key</h2><span class="note">same address, new key</span></div><div class="bd">
     <p class="dim" style="margin-top:0">Replaces the key this account answers to. The network records the new key's commitment and refuses the old key from that block on. Use it if your recovery key may have leaked.</p>
     <button class="btn" id="rot">Rotate</button><div id="rflow"></div></div></div>`;
@@ -104,7 +108,20 @@ async function dash() {
     return { to: null, value: 0n, data: K.fromHex(data), gasLimit: est };
   });
   $('#rot').onclick = rotate;
+  $('#pgo').onclick = async () => {
+    const rh = $('#prh').value.trim();
+    if (!/^0x[0-9a-fA-F]{40}$/.test(rh)) { $('#pflow').innerHTML = '<div class="msg bad">enter a 0x address of 40 hex characters</div>'; return; }
+    const t = await flow('#pflow', async () => ({ to: K.fromHex(PRIZE_REGISTRY), data: K.fromHex(rh.toLowerCase()), gasLimit: 30000n, value: 0n }));
+    if (t && t.status) prizeLink();
+  };
+  prizeLink();
+  if (location.hash === '#prize') setTimeout(() => $('#prize').scrollIntoView({ behavior: 'smooth' }), 300);
   refresh(); live((ev) => ev.type === 'head' && refresh());
+}
+const PRIZE_REGISTRY = '0x0000000000000000000000000000000000000f04';
+async function prizeLink() {
+  const r = await api('/prize/miner/' + wallet.address).catch(() => null);
+  if ($('#plink')) $('#plink').innerHTML = r && r.link ? `Paid to <span class="mono">${esc(r.link.payout)}</span> on Robinhood Chain, linked in block <a class="link" href="/block/${r.link.block}">${num(r.link.block)}</a>. Link another address to change it.` : 'Not linked yet: mine a block or two, then link the address that should receive your share.';
 }
 async function refresh() {
   const d = await api('/address/' + wallet.address);

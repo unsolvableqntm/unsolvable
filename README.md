@@ -23,6 +23,7 @@ The testnet is public and its coins have no value.
 | `lib/api.mjs` | JSON-RPC (`eth_*` reads, `pq_*` native methods), REST API, server-sent events, faucet |
 | `lib/p2p.mjs` | Block and transaction gossip between nodes over HTTP |
 | `lib/miner.mjs` | CPU miner (worker threads) |
+| `lib/prize.mjs` | Weekly miner prize table: blocks per miner, team keys excluded, payout addresses linked on chain |
 | `server.mjs` | A full node |
 | `web/` | Explorer, wallet, miner (CPU and WebGPU) and docs, served by the node |
 | `extension/` | Unsolvable Wallet for Chrome (Manifest V3) |
@@ -73,6 +74,10 @@ The tests run on an in-memory chain: SLH-DSA transfers, rewards paid one block l
 - **Contracts.** Standard EVM. Contracts check account signatures through the precompile at `0x0000000000000000000000000000000000000f01` instead of `ecrecover`.
 
 Full specification: https://unsolvablequantum.com/docs
+
+## Miner prize
+
+Every week (Monday 00:00 UTC) half of the creator fees the token earns on Robinhood Chain go to the testnet's miners, pro rata to the canonical blocks they sealed. A miner links the Robinhood Chain address that gets paid with a transaction to `0x0000000000000000000000000000000000000f04` whose data is that 20-byte address, signed by its own SLH-DSA key. Every node serves the same table at `/api/prize?week=N`.
 
 ## Wallet extension
 
