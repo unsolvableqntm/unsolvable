@@ -4,9 +4,9 @@ A blockchain with nothing for an AI to solve.
 
 Every account signs with **SLH-DSA** (NIST FIPS 205), a signature scheme built on hash functions alone. Every block is sealed with **Keccak-256** proof of work. Contracts run in the **EVM** at Shanghai rules. There is no elliptic curve and no lattice anywhere in consensus: `ecrecover` and the BN254 precompiles are removed, and transactions signed the Ethereum way are refused.
 
-- Testnet explorer, wallet and browser mining: https://pqai-testnet.fly.dev
-- Protocol, byte for byte: https://pqai-testnet.fly.dev/docs
-- Every rule and the test behind it: https://pqai-testnet.fly.dev/verification
+- Testnet explorer, wallet and browser mining: https://unsolvablequantum.com
+- Protocol, byte for byte: https://unsolvablequantum.com/docs
+- Every rule and the test behind it: https://unsolvablequantum.com/verification
 - X: https://x.com/unsolvableqntm
 
 The testnet is public and its coins have no value.
@@ -70,7 +70,7 @@ The tests run on an in-memory chain: SLH-DSA transfers, rewards paid one block l
 - **Blocks.** `keccak256(sealHash ‖ nonce) ≤ 2^256 / difficulty`, a 10-second target, difficulty following an exponential rule with a 40-second half-life. The reward (2 coins plus tips) is paid by the next block.
 - **Contracts.** Standard EVM. Contracts check account signatures through the precompile at `0x0000000000000000000000000000000000000f01` instead of `ecrecover`.
 
-Full specification: https://pqai-testnet.fly.dev/docs
+Full specification: https://unsolvablequantum.com/docs
 
 ## Wallet extension
 

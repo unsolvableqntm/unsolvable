@@ -4,7 +4,7 @@
 // chrome.storage.session (memory, extension pages only) until the auto-lock.
 import * as K from '../../web/src/core.mjs';
 
-const DEFAULT_NET = { rpc: 'https://pqai-testnet.fly.dev', name: 'Unsolvable testnet' };
+const DEFAULT_NET = { rpc: 'https://unsolvablequantum.com', name: 'Unsolvable testnet' };
 const CHAIN = K.CONFIG.CHAIN_ID, CHAIN_HEX = '0x' + CHAIN.toString(16);
 const GAS_PRICE = K.CONFIG.BASE_FEE * 2n;
 const LOCK_MS = 30 * 60_000;

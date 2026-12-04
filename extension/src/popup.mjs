@@ -108,9 +108,9 @@ async function settings() {
   <div class="card"><label>Connected sites</label><div class="list">${Object.keys(sites).length ? Object.keys(sites).map((o) => `<div class="item"><span>${esc(o)}</span><button class="link" data-o="${esc(o)}">Disconnect</button></div>`).join('') : '<div class="foot" style="margin:0">None yet.</div>'}</div></div>
   <div class="card"><label>Rotate your key</label><p style="font-size:13px">Same address, new key. The network refuses the old key from the block that records the change. Use it if your recovery key may have leaked.</p><button id="rot">Rotate the key</button><div id="rbox"></div></div>
   <div class="row"><button id="lock">Lock</button><button id="forget">Remove wallet</button></div>`;
-  const net = async (rpc) => { msg('#nm', 'Checking the node…'); try { if (!rpc.startsWith('https://pqai-testnet.fly.dev')) { const ok = await chrome.permissions.request({ origins: [new URL(rpc).origin + '/*'] }); if (!ok) throw new Error('permission refused'); } state.network = await call('setNetwork', { rpc }); $('#net').innerHTML = `<i></i>${esc(state.network.name)}`; msg('#nm', 'Connected.', 'ok'); } catch (e) { msg('#nm', esc(e.message), 'bad'); } };
+  const net = async (rpc) => { msg('#nm', 'Checking the node…'); try { if (!/^https:\/\/(unsolvablequantum\.com|pqai-testnet\.fly\.dev|unsolvable-node-2\.fly\.dev)(\/|$)/.test(rpc)) { const ok = await chrome.permissions.request({ origins: [new URL(rpc).origin + '/*'] }); if (!ok) throw new Error('permission refused'); } state.network = await call('setNetwork', { rpc }); $('#net').innerHTML = `<i></i>${esc(state.network.name)}`; msg('#nm', 'Connected.', 'ok'); } catch (e) { msg('#nm', esc(e.message), 'bad'); } };
   $('#save').onclick = () => net($('#rpc').value.trim());
-  $('#def').onclick = () => { $('#rpc').value = 'https://pqai-testnet.fly.dev'; net('https://pqai-testnet.fly.dev'); };
+  $('#def').onclick = () => { $('#rpc').value = 'https://unsolvablequantum.com'; net('https://unsolvablequantum.com'); };
   $('#pane').querySelectorAll('[data-o]').forEach((b) => (b.onclick = async () => { await call('disconnect', { origin: b.dataset.o }); settings(); }));
   $('#lock').onclick = async () => { await call('lock'); start(); };
   $('#forget').onclick = forget;

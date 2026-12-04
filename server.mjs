@@ -60,6 +60,7 @@ function serveStatic(req, res, url) {
 }
 
 http.createServer((req, res) => {
+  if (/^www\.unsolvablequantum\.com$/i.test(req.headers.host ?? '')) { res.writeHead(301, { location: 'https://unsolvablequantum.com' + req.url }); return res.end(); }
   const url = new URL(req.url, 'http://x');
   let body = '';
   const max = url.pathname === '/p2p/block' ? 16_000_000 : 2_000_000; // a full block is ~3 MB of signatures

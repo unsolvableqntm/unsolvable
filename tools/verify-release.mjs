@@ -1,13 +1,13 @@
 // node tools/verify-release.mjs [dir|url] : checks a release of Unsolvable before you run it.
 //  1. SHA256SUMS.sig is a valid SLH-DSA (FIPS 205) signature of SHA256SUMS by the pinned release key below;
 //  2. every file listed in SHA256SUMS that is present in [dir] has that SHA-256.
-// Default source: https://pqai-testnet.fly.dev/downloads (signature only, no files) or a local directory.
+// Default source: https://unsolvablequantum.com/downloads (signature only, no files) or a local directory.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { slh_dsa_shake_128f as SLH } from '@noble/post-quantum/slh-dsa.js';
 export const RELEASE_KEY = '52e92ae74faf2c012f59c7a72c3383f4af42549886831a363d181910a045b923';
-const src = process.argv[2] ?? 'https://pqai-testnet.fly.dev/downloads';
+const src = process.argv[2] ?? 'https://unsolvablequantum.com/downloads';
 const remote = /^https?:/.test(src);
 const read = async (f) => (remote ? Buffer.from(await (await fetch(`${src}/${f}`)).arrayBuffer()) : fs.readFileSync(path.join(src, f)));
 const hex = (s) => Uint8Array.from(Buffer.from(String(s).trim().replace(/^0x/, ''), 'hex'));
