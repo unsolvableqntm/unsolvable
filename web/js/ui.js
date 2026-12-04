@@ -66,3 +66,8 @@ export const store = {
   set(v) { try { localStorage.setItem('pq.wallet', JSON.stringify(v)); } catch {} },
   clear() { try { localStorage.removeItem('pq.wallet'); } catch {} },
 };
+
+// expected hashes, compact: 1.2 M, 4.5 B, 1.1 T
+export const hashesTxt = (h) => { h = Number(h); return h >= 1e12 ? (h / 1e12).toFixed(2) + ' T' : h >= 1e9 ? (h / 1e9).toFixed(2) + ' B' : h >= 1e6 ? (h / 1e6).toFixed(1) + ' M' : h >= 1e3 ? (h / 1e3).toFixed(0) + ' k' : String(Math.round(h)); };
+export const blockLoad = (b) => (b.txCount ? `${b.txCount} tx` : `≈${hashesTxt(b.difficulty)} hashes`);
+export const every = (sec) => (sec < 60 ? `${Math.max(1, Math.round(sec))} s` : sec < 3600 ? `${Math.round(sec / 60)} min` : sec < 172800 ? `${(sec / 3600).toFixed(1)} h` : `${Math.round(sec / 86400)} days`);

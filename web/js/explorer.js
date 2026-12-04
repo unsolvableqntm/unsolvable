@@ -1,4 +1,4 @@
-import { $, esc, api, short, coin, ago, rate, num, header, live, BRAND } from '/js/ui.js';
+import { $, esc, api, short, coin, ago, rate, num, header, live, BRAND , hashesTxt, blockLoad } from '/js/ui.js';
 header('/explorer');
 const view = $('#view');
 const p = location.pathname.split('/').filter(Boolean);
@@ -19,31 +19,36 @@ async function home() {
   </div>
   <div class="card" style="margin-top:16px"><div class="hd"><h2>Miners</h2><a class="link" href="/mine">Mine from this tab</a></div><table><thead><tr><th>Miner</th><th>Blocks</th><th class="hide-sm">Share</th></tr></thead><tbody id="miners"></tbody></table></div>`;
   const s = await api('/stats');
+  const blocks = await api('/blocks?limit=12'); recent = blocks.slice();
   renderStats(s);
-  const blocks = await api('/blocks?limit=12');
   $('#blocks').innerHTML = blocks.map(blockRow).join('');
   loadTxs();
   loadMiners();
   live(async (ev) => {
     if (ev.type !== 'head') return;
     const tb = $('#blocks'); tb.insertAdjacentHTML('afterbegin', blockRow(ev.block, true)); while (tb.children.length > 12) tb.lastElementChild.remove();
+    recent.unshift(ev.block); recent.length = Math.min(recent.length, 12);
     renderStats(await api('/stats')); if (ev.block.txCount) loadTxs(); loadMiners();
   });
-  setInterval(() => $$t(), 1000);
+  setInterval(() => { $$t(); tickWork(); }, 1000);
 }
+let recent = [], last = null;
+// work since genesis: the chain's total difficulty at the head, plus the network rate since that block (an estimate, labelled ≈)
+function tickWork() { const e = document.getElementById('work'); if (!e || !last) return; const w = Number(last.work) + last.hashrate * Math.max(0, Date.now() / 1000 - last.timestamp); e.textContent = '≈ ' + hashesTxt(w); }
 function $$t() { document.querySelectorAll('[data-ts]').forEach((e) => (e.textContent = ago(+e.dataset.ts))); }
 function renderStats(s) {
+  last = s;
   $('#stats').innerHTML = [
-    ['Block height', num(s.height), `every ${s.blockTime ? s.blockTime.toFixed(1) : '–'} s`],
+    ['Block height', num(s.height), `last one <span data-ts="${s.timestamp}">${ago(s.timestamp)}</span> · every ${s.blockTime ? s.blockTime.toFixed(1) : '–'} s`],
     ['Network hash rate', rate(s.hashrate), `difficulty ${num(s.difficulty)}`],
-    ['Transactions', num(s.txs), `${s.pending} pending`],
-    ['Miners', num(s.miners), `${s.activeMiners} mining in a browser now`],
+    ['Work since genesis', `<span id="work">≈ ${hashesTxt(s.work)}</span>`, 'Keccak-256 hashes, re-checked by every node'],
+    ['Miners', num(s.miners), s.activeMiners ? `${num(s.activeMiners)} mining from a browser right now` : `${new Set(recent.map((b) => b.miner)).size} sealed the last ${recent.length} blocks`],
   ].map(([k, v, x]) => `<div class="card stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${x}</div></div>`).join('');
   $('#bt') && ($('#bt').textContent = 'target 10 s');
 }
 function blockRow(b, isNew) {
   return `<tr class="${isNew ? 'new' : ''}"><td>${blkLink(b.number)}<div class="note" data-ts="${b.timestamp}">${ago(b.timestamp)}</div></td>
-    <td class="mono dim hide-sm">${short(b.hash, 10, 4)}</td><td>${addrLink(b.miner)}<div class="note">${b.txCount} tx</div></td></tr>`;
+    <td class="mono dim hide-sm">${short(b.hash, 10, 4)}</td><td>${addrLink(b.miner)}<div class="note">${blockLoad(b)}</div></td></tr>`;
 }
 async function loadTxs() {
   const txs = await api('/txs?limit=12');

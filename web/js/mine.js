@@ -1,4 +1,4 @@
-import { $, esc, api, short, coin, header, live, store, num, rate, ago, BRAND } from '/js/ui.js';
+import { $, esc, api, short, coin, header, live, store, num, rate, ago, BRAND, blockLoad, every } from '/js/ui.js';
 import { powHash, fromHex, toHex } from '/js/core.js';
 import { GpuMiner } from '/js/gpu-miner.js';
 header('/mine');
@@ -13,12 +13,12 @@ view.innerHTML = `<h1>Mine from this tab</h1>
   ${saved ? '' : `<p class="note" style="margin-top:-6px">No wallet in this browser yet. <a class="link" href="/wallet">Create one</a> or paste any address.</p>`}
   <div class="field"><label>Threads: <span id="thv">${Math.max(1, cores - 1)}</span> of ${cores}</label><input type="range" id="th" min="1" max="${cores}" value="${Math.max(1, cores - 1)}"></div>
   <label class="row" id="gpurow" style="margin:-4px 0 16px;display:none"><input type="checkbox" id="gpu" checked> <span>Use the graphics card (WebGPU) <span class="note" id="gpuinfo"></span></span></label>
-  <div class="row"><button class="btn primary" id="go">Start mining</button><span class="note" id="state">idle</span></div>
+  <div class="row"><button class="btn primary" id="go">Start mining</button><span class="note" id="state">ready</span></div>
  </div></div>
  <div class="card"><div class="grid g2" style="gap:0">
-  <div class="stat"><div class="k">Your hash rate</div><div class="v" id="hr">0 H/s</div><div class="s" id="share">–</div></div>
-  <div class="stat"><div class="k">Blocks you found</div><div class="v" id="found">0</div><div class="s" id="earned">0 ${BRAND.coin}</div></div>
-  <div class="stat"><div class="k">Working on</div><div class="v" id="wk">–</div><div class="s" id="diff">–</div></div>
+  <div class="stat"><div class="k">Your hash rate</div><div class="v" id="hr">Ready</div><div class="s" id="share">measured live once you start</div></div>
+  <div class="stat"><div class="k" id="oddk">Your odds</div><div class="v" id="found">…</div><div class="s" id="earned">at 10 MH/s, a laptop graphics card</div></div>
+  <div class="stat"><div class="k">Next block</div><div class="v" id="wk">…</div><div class="s" id="diff">…</div></div>
   <div class="stat"><div class="k">Network</div><div class="v" id="nhr">–</div><div class="s" id="nbt">–</div></div>
  </div></div></div>
 <div class="card" style="margin-top:16px"><div class="hd"><h2>Live blocks</h2><span class="note">yours are highlighted</span></div><table><tbody id="feed"></tbody></table></div>`;
@@ -83,7 +83,7 @@ async function fetchWork() {
     if (work && work.sealHash === w.sealHash) return;
     work = w;
     workers.forEach((x) => x.postMessage({ sealHash: w.sealHash, target: w.target }));
-    $('#wk').textContent = 'block ' + num(w.number); $('#diff').textContent = `difficulty ${num(w.difficulty)} · ${w.txCount} tx`;
+    $('#wk').textContent = 'block ' + num(w.number); $('#diff').textContent = `difficulty ${num(w.difficulty)}${w.txCount ? ` · ${w.txCount} tx` : ''} · yours if you find it`;
     $('#state').textContent = 'searching…';
   } catch (e) { $('#state').textContent = e.message; setTimeout(fetchWork, 3000); }
 }
@@ -93,7 +93,7 @@ async function onMsg(e) {
   if (m.type === 'found' && running) {
     $('#state').textContent = 'found a nonce, submitting…';
     const r = await fetch('/api/work', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sealHash: m.sealHash, nonce: m.nonce }) }).then((x) => x.json());
-    if (r.ok) { found++; $('#found').textContent = num(found); $('#earned').textContent = num(found * 2) + ' ' + BRAND.coin + ' + fees'; $('#state').textContent = 'block accepted'; }
+    if (r.ok) { found++; $('#oddk').textContent = 'Blocks you found'; $('#found').textContent = num(found); $('#earned').textContent = num(found * 2) + ' ' + BRAND.coin + ' + fees'; $('#state').textContent = 'block accepted'; }
     else $('#state').textContent = 'too late: ' + (r.error || 'someone else sealed this block first');
     work = null; fetchWork();
   }
@@ -106,14 +106,29 @@ setInterval(() => {
 }, 1000);
 setInterval(fetchWork, 10000);
 
+let net = null;
+// the odds are real: a block needs `difficulty` hashes on average, so at R hashes per second one comes every difficulty / R seconds
+function odds() {
+  if (!net || found) return;
+  const mineNow = running && lastRate > 0, r = mineNow ? lastRate : 10e6, who = mineNow ? `at your speed, ${rate(lastRate)}` : 'at 10 MH/s, a laptop graphics card';
+  if (r > net.hashrate) { $('#found').textContent = 'Most blocks'; $('#earned').textContent = `${who}: more than the whole network (${rate(net.hashrate)}) until the difficulty catches up`; return; }
+  $('#found').textContent = '1 block / ' + every(Number(net.difficulty) / r);
+  $('#earned').textContent = `${who}, at today's difficulty`;
+}
+function nextBlock() {
+  if (!net) return;
+  const age = Math.max(0, Math.floor(Date.now() / 1000 - net.timestamp));
+  if (!running || !work) { $('#wk').textContent = 'block ' + num(net.height + 1); $('#diff').textContent = `difficulty ${num(net.difficulty)} · previous ${age} s ago`; }
+}
+setInterval(() => { nextBlock(); odds(); }, 1000);
 async function stats() {
-  const s = await api('/stats');
+  const s = await api('/stats'); net = s; nextBlock(); odds();
   $('#nhr').textContent = rate(s.hashrate); $('#nbt').textContent = `a block every ${s.blockTime ? s.blockTime.toFixed(1) : '–'} s`;
   if (running && s.hashrate) { const pct = (100 * lastRate) / Math.max(s.hashrate, lastRate); $('#share').textContent = pct > 90 ? 'more than the rest of the network right now' : `≈ ${pct.toFixed(1)} % of the network`; }
 }
 function row(b, isNew) {
   const mine = me && b.miner.toLowerCase() === me.toLowerCase();
-  return `<tr class="${isNew ? 'new' : ''}" style="${mine ? 'background:color-mix(in oklab, var(--color-accent) 22%, transparent)' : ''}"><td><a class="link mono" href="/block/${b.number}">${num(b.number)}</a></td><td class="mono dim hide-sm">${short(b.hash, 12, 4)}</td><td><a class="link mono" href="/address/${b.miner}">${short(b.miner, 8, 6)}</a>${mine ? ' <span class="tag">you</span>' : ''}</td><td class="note">${b.txCount} tx</td></tr>`;
+  return `<tr class="${isNew ? 'new' : ''}" style="${mine ? 'background:color-mix(in oklab, var(--color-accent) 22%, transparent)' : ''}"><td><a class="link mono" href="/block/${b.number}">${num(b.number)}</a></td><td class="mono dim hide-sm">${short(b.hash, 12, 4)}</td><td><a class="link mono" href="/address/${b.miner}">${short(b.miner, 8, 6)}</a>${mine ? ' <span class="tag">you</span>' : ''}</td><td class="note">${blockLoad(b)}</td></tr>`;
 }
 (async () => {
   const bs = await api('/blocks?limit=10'); $('#feed').innerHTML = bs.map((b) => row(b)).join(''); stats();
