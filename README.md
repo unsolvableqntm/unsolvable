@@ -33,6 +33,7 @@ The testnet is public and its coins have no value.
 | `qa/core.test.mjs` | Consensus tests, run on every push |
 | `qa/bridge.test.mjs`, `qa/bridge-e2e.mjs` | Bridge vault tests (in `npm test`); end-to-end run against a local Robinhood Chain |
 | `tools/mainnet-genesis.mjs` | Writes a mainnet genesis: chain id 1601, the vault holding the reserve, guardian keys |
+| `tools/guardian-keys.mjs` | Makes the three guardian keys and the relayer key, one file each, never overwritten |
 | `tools/verify-release.mjs` | Checks a release: SLH-DSA signature by the pinned key, then SHA-256 of each file |
 
 ## Run a node

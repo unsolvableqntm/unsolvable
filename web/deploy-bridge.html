@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Deploy the bridge contract</title>
+<style>
+:root { --bg: #f8f7f4; --fg: #2b2a28; --mute: #77736c; --line: #e4e1da; --bad: #b3261e; --ok: #2e7d32; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #181816; --fg: #ece9e2; --mute: #9b978f; --line: #34322e; --bad: #ef8a80; --ok: #8bc78f; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 system-ui, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 48px 16px; }
+h1 { font-size: 28px; margin: 0 0 8px; } p { color: var(--mute); margin: 0 0 20px; }
+dl { display: grid; grid-template-columns: 150px 1fr; gap: 10px 16px; margin: 0 0 24px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; }
+dt { color: var(--mute); } dd { margin: 0; font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere; }
+button { font: 600 15px system-ui; padding: 12px 20px; border-radius: 10px; border: 0; background: var(--fg); color: var(--bg); cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; }
+#msg { margin-top: 18px; white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 13px; } .bad { color: var(--bad); } .ok { color: var(--ok); }
+@media (max-width: 520px) { dl { grid-template-columns: 1fr; gap: 2px; } dd { margin-bottom: 10px; } }
+</style></head>
+<body><main>
+<h1>Deploy the bridge contract</h1>
+<p>Deploys UnsolvableBridgeRH on Robinhood Chain from your wallet, with the arguments below. Read them before you confirm: they cannot be changed after deployment.</p>
+<dl><dt>Network</dt><dd>Robinhood Chain (chain id 4663)</dd><dt>Token</dt><dd id="a-token">missing</dd><dt>Guardian 0</dt><dd id="a-g0">missing</dd><dt>Guardian 1</dt><dd id="a-g1">missing</dd><dt>Guardian 2</dt><dd id="a-g2">missing</dd><dt>Signatures needed</dt><dd>2 of 3</dd></dl>
+<button id="go" disabled>Connect wallet and deploy</button>
+<div id="msg"></div>
+</main>
+<script type="module">
+import * as K from '/js/core.js';
+const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(a ?? '');
+const token = q.get('token'), gs = [q.get('g0'), q.get('g1'), q.get('g2')];
+const say = (t, c = '') => { $('#msg').className = c; $('#msg').textContent = t; };
+$('#a-token').textContent = token ?? 'missing'; gs.forEach((g, i) => ($('#a-g' + i).textContent = g ?? 'missing'));
+const ready = isAddr(token) && gs.every(isAddr) && new Set(gs.map((g) => g.toLowerCase())).size === 3;
+$('#go').disabled = !ready; if (!ready) say('This link is missing an argument. Use the exact link you were given.', 'bad');
+const word = (a) => a.toLowerCase().slice(2).padStart(64, '0');
+$('#go').onclick = async () => {
+  try {
+    if (!window.ethereum) throw new Error('No wallet found in this browser.');
+    const eth = (method, params = []) => window.ethereum.request({ method, params });
+    const [from] = await eth('eth_requestAccounts');
+    if ((await eth('eth_chainId')) !== '0x1237') await eth('wallet_switchEthereumChain', [{ chainId: '0x1237' }]);
+    const { bytecode } = await (await fetch('/js/bridge-rh.json')).json();
+    const data = bytecode + word(token) + gs.map(word).join('') + (2).toString(16).padStart(64, '0');
+    $('#go').disabled = true; say('Confirm the deployment in your wallet…');
+    const h = await eth('eth_sendTransaction', [{ from, data }]);
+    say('Waiting for Robinhood Chain…\n' + h);
+    let r = null; for (let i = 0; i < 200 && !r; i++) { r = await eth('eth_getTransactionReceipt', [h]).catch(() => null); if (!r) await new Promise((s) => setTimeout(s, 1500)); }
+    if (!r || r.status !== '0x1') throw new Error('The deployment did not go through. Nothing was created.');
+    const at = r.contractAddress, call = (sig, arg = '') => eth('eth_call', [{ to: at, data: K.toHex(K.BRIDGE.selector(sig)) + arg }, 'latest']);
+    const back = { token: '0x' + (await call('token()')).slice(-40), threshold: BigInt(await call('threshold()')), g: await Promise.all([0, 1, 2].map(async (i) => '0x' + (await call('guardians(uint256)', i.toString(16).padStart(64, '0'))).slice(-40))) };
+    const good = back.token.toLowerCase() === token.toLowerCase() && back.threshold === 2n && back.g.every((g, i) => g.toLowerCase() === gs[i].toLowerCase());
+    say(`Bridge contract deployed:\n${at}\n\n${good ? 'Read back from the chain: token, 3 guardians and 2 of 3, all as above.' : 'WARNING: the values read back do not match. Do not use this contract.'}\n\nSend this address back.`, good ? 'ok' : 'bad');
+  } catch (e) { say(e.message, 'bad'); $('#go').disabled = !ready; }
+};
+</script></body></html>
