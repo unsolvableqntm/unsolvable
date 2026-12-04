@@ -1,1 +1,21 @@
-{ "open": false }
+{
+ "open": true,
+ "mainnet": {
+  "chainId": 1601,
+  "rpc": "https://unsolvable-mainnet.fly.dev/rpc",
+  "guardians": [
+   "https://unsolvable-mainnet.fly.dev",
+   "https://unsolvable-mainnet-2.fly.dev"
+  ],
+  "guardianCount": 3
+ },
+ "robinhood": {
+  "chainId": 4663,
+  "name": "Robinhood Chain",
+  "rpc": "https://rpc.mainnet.chain.robinhood.com",
+  "bridge": "0xdc6b0785f0f209bc99847fadc4af85d113227fe6",
+  "token": "0xBc434abB8b52C7573E19601Bf088dC63FE13Ae4d",
+  "explorer": "https://robinhoodchain.blockscout.com",
+  "symbol": "UNSOLVABLE"
+ }
+}
