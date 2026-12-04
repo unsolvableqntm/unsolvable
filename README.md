@@ -92,7 +92,9 @@ $UNSOLVABLE on Robinhood Chain and the native coin of the mainnet, one for one. 
     npm test                          # includes the vault tests
     npm run test:bridge-e2e           # needs anvil: local Robinhood Chain + two mainnet nodes, both directions
 
-The page is `/bridge`; it shows the readiness list until the mainnet starts.
+The mainnet genesis is `genesis.mainnet.json` (chain id 1601, genesis hash `0x66ddd909530a08f8ebd09bb00d91b41f04a034ff0242ef3e4d7e04e5879cd28b`): the vault holds 1,000,000,000 coins, the total supply of $UNSOLVABLE (`0xBc434abB8b52C7573E19601Bf088dC63FE13Ae4d` on Robinhood Chain), and the three guardian public keys sit in its storage. Run a mainnet node with `GENESIS=genesis.mainnet.json node server.mjs`.
+
+The page is `/bridge`; it shows the readiness list until the bridge opens.
 
 ## Wallet extension
 
