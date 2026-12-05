@@ -13,7 +13,9 @@ async function call(op, data = {}) {
 }
 const view = $('#view');
 let state = null, tab = 'wallet';
-const explorer = () => state.network.rpc.replace(/\/$/, '');
+// explorer links: the site's explorer on the wallet's network (a custom node serves its own explorer)
+const link = (p) => (state.network.id === 'custom' ? state.network.rpc.replace(/\/$/, '') + p : `https://unsolvablequantum.com${p}?net=${state.network.id}`);
+const coin = () => state.network.coin ?? 'TEST';
 const msg = (sel, t, cls = '') => { const e = $(sel); if (e) { e.className = 'msg ' + cls; e.innerHTML = t; } };
 
 async function start() {
@@ -28,7 +30,7 @@ function welcome() {
   view.innerHTML = `<h1>A wallet with no curve</h1><p>Your key is made here and never leaves this browser. It signs with SLH-DSA (NIST FIPS 205), built on hashes alone: nothing for a quantum computer or an AI to solve.</p>
   <button class="primary" id="new" style="width:100%">Create a wallet</button>
   <button id="rest" style="width:100%;margin-top:8px">I have a recovery key</button>
-  <div class="foot">Works with the Unsolvable network (chain 1600).</div>`;
+  <div class="foot">Works with the Unsolvable mainnet (chain 1601) and testnet (chain 1600).</div>`;
   $('#new').onclick = async () => { const r = await call('create'); backup(r); };
   $('#rest').onclick = restoreView;
 }
@@ -73,23 +75,24 @@ function dash() {
 async function wallet() {
   $('#pane').innerHTML = `<div class="card"><label>Balance</label><div class="bal" id="bal">…</div><div class="foot" id="sub" style="margin-top:6px"></div></div>
   <div class="card"><label>Your address</label><div class="mono" id="addr">${esc(state.address)}</div>
-  <div class="row" style="margin-top:10px"><button id="copy">Copy address</button><button id="fct">Get 25 test coins</button></div><div class="msg" id="m"></div></div>
-  <div class="foot"><a href="${explorer()}/address/${state.address}" target="_blank">See your activity on the explorer</a></div>`;
+  <div class="row" style="margin-top:10px"><button id="copy">Copy address</button>${state.network.faucet ? '<button id="fct">Get 25 test coins</button>' : `<a class="btn" target="_blank" href="https://unsolvablequantum.com/mine?net=${state.network.id === 'custom' ? 'mainnet' : state.network.id}">Mine coins</a>`}</div><div class="msg" id="m"></div></div>
+  ${state.network.id === 'mainnet' ? '<div class="foot"><a href="https://unsolvablequantum.com/bridge" target="_blank">Bridge from Robinhood Chain, 1 for 1</a></div>' : ''}
+  <div class="foot"><a href="${link('/address/' + state.address)}" target="_blank">See your activity on the explorer</a></div>`;
   $('#copy').onclick = async () => { await navigator.clipboard.writeText(state.address); $('#copy').textContent = 'Copied'; setTimeout(() => $('#copy') && ($('#copy').textContent = 'Copy address'), 1400); };
-  $('#fct').onclick = async () => { $('#fct').disabled = true; msg('#m', 'Asking the faucet…'); try { const r = await call('faucet'); msg('#m', `Sent: <a target="_blank" href="${explorer()}/tx/${r.hash}">${short(r.hash)}</a>. It lands with the next block.`, 'ok'); poll(); } catch (e) { msg('#m', esc(e.message), 'bad'); $('#fct').disabled = false; } };
+  if ($('#fct')) $('#fct').onclick = async () => { $('#fct').disabled = true; msg('#m', 'Asking the faucet…'); try { const r = await call('faucet'); msg('#m', `Sent: <a target="_blank" href="${link('/tx/' + r.hash)}">${short(r.hash)}</a>. It lands with the next block.`, 'ok'); poll(); } catch (e) { msg('#m', esc(e.message), 'bad'); $('#fct').disabled = false; } };
   refresh();
 }
 async function refresh() {
   try {
     const a = await call('account');
-    if ($('#bal')) $('#bal').innerHTML = `${fmt(a.balance)} <small>TEST</small>`;
+    if ($('#bal')) $('#bal').innerHTML = `${fmt(a.balance)} <small>${esc(coin())}</small>`;
     if ($('#sub')) $('#sub').textContent = `${Number(a.nonce)} sent · ${a.keyCommit ? 'key rotated, the original key is refused' : 'original key'}${state.rotating ? ' · rotation waiting for a block' : ''}`;
   } catch (e) { if ($('#bal')) $('#bal').innerHTML = `<span class="msg bad">${esc(e.message)}</span>`; }
 }
 async function poll() { for (let i = 0; i < 12 && $('#bal'); i++) { await sleep(3000); await refresh(); } }
 
 function send() {
-  $('#pane').innerHTML = `<label>To</label><input id="to" placeholder="0x…" spellcheck="false"><label>Amount (TEST)</label><input id="amt" placeholder="1.0">
+  $('#pane').innerHTML = `<label>To</label><input id="to" placeholder="0x…" spellcheck="false"><label>Amount (${esc(coin())})</label><input id="amt" placeholder="1.0">
   <button class="primary" id="go" style="width:100%">Sign and send</button><div id="steps"></div>
   <div class="foot">Every transaction carries a 17,088-byte SLH-DSA signature. Signing takes about a second.</div>`;
   $('#go').onclick = async () => {
@@ -97,7 +100,7 @@ function send() {
     steps.innerHTML = ''; $('#go').disabled = true; step('Signing with SLH-DSA…');
     try {
       const r = await call('send', { to: $('#to').value.trim(), amount: $('#amt').value.trim() });
-      step(`Signed and submitted in ${(r.ms / 1000).toFixed(1)} s: <a target="_blank" href="${explorer()}/tx/${r.hash}">${short(r.hash, 10, 6)}</a>`);
+      step(`Signed and submitted in ${(r.ms / 1000).toFixed(1)} s: <a target="_blank" href="${link('/tx/' + r.hash)}">${short(r.hash, 10, 6)}</a>`);
       for (let i = 0; i < 40; i++) { await sleep(2500); const t = await call('tx', { hash: r.hash }); if (t && !t.pending) { step(t.status ? `Included in block ${Number(t.block).toLocaleString('en-US')}` : 'Included, but it reverted', t.status ? 'ok' : 'bad'); break; } }
     } catch (e) { step(esc(e.message), 'bad'); }
     $('#go') && ($('#go').disabled = false);
@@ -105,13 +108,14 @@ function send() {
 }
 async function settings() {
   const sites = await call('connected');
-  $('#pane').innerHTML = `<div class="card"><label>Network node</label><input id="rpc" value="${esc(state.network.rpc)}" spellcheck="false"><div class="row"><button id="save">Use this node</button><button id="def">Default</button></div><div class="msg" id="nm"></div></div>
+  $('#pane').innerHTML = `<div class="card"><label>Network</label><div class="row">${state.nets.map((n) => `<button data-net="${n.id}" class="${n.id === state.network.id ? 'primary' : ''}">${n.id === 'mainnet' ? 'Mainnet' : 'Testnet'}</button>`).join('')}</div><div class="foot" style="margin-top:8px">${esc(state.network.name)} · chain ${state.network.chainId} · ${esc(coin())}</div>
+  <label style="margin-top:12px">Custom node</label><input id="rpc" value="${esc(state.network.rpc)}" spellcheck="false"><div class="row"><button id="save">Use this node</button></div><div class="msg" id="nm"></div></div>
   <div class="card"><label>Connected sites</label><div class="list">${Object.keys(sites).length ? Object.keys(sites).map((o) => `<div class="item"><span>${esc(o)}</span><button class="link" data-o="${esc(o)}">Disconnect</button></div>`).join('') : '<div class="foot" style="margin:0">None yet.</div>'}</div></div>
   <div class="card"><label>Rotate your key</label><p style="font-size:13px">Same address, new key. The network refuses the old key from the block that records the change. Use it if your recovery key may have leaked.</p><button id="rot">Rotate the key</button><div id="rbox"></div></div>
   <div class="row"><button id="lock">Lock</button><button id="forget">Remove wallet</button></div>`;
-  const net = async (rpc) => { msg('#nm', 'Checking the node…'); try { if (!/^https:\/\/(unsolvablequantum\.com|pqai-testnet\.fly\.dev|unsolvable-node-2\.fly\.dev)(\/|$)/.test(rpc)) { const ok = await X.permissions.request({ origins: [new URL(rpc).origin + '/*'] }); if (!ok) throw new Error('permission refused'); } state.network = await call('setNetwork', { rpc }); $('#net').innerHTML = `<i></i>${esc(state.network.name)}`; msg('#nm', 'Connected.', 'ok'); } catch (e) { msg('#nm', esc(e.message), 'bad'); } };
+  const net = async (rpc) => { msg('#nm', 'Checking the node…'); try { if (!/^https:\/\/(unsolvablequantum\.com|pqai-testnet\.fly\.dev|unsolvable-node-2\.fly\.dev|unsolvable-mainnet(-2)?\.fly\.dev)(\/|$)/.test(rpc)) { const ok = await X.permissions.request({ origins: [new URL(rpc).origin + '/*'] }); if (!ok) throw new Error('permission refused'); } state.network = await call('setNetwork', { rpc }); $('#net').innerHTML = `<i></i>${esc(state.network.name)}`; settings(); } catch (e) { msg('#nm', esc(e.message), 'bad'); } };
   $('#save').onclick = () => net($('#rpc').value.trim());
-  $('#def').onclick = () => { $('#rpc').value = 'https://unsolvablequantum.com'; net('https://unsolvablequantum.com'); };
+  $('#pane').querySelectorAll('[data-net]').forEach((b) => (b.onclick = async () => { state.network = await call('setNetwork', { id: b.dataset.net }); $('#net').innerHTML = `<i></i>${esc(state.network.name)}`; settings(); }));
   $('#pane').querySelectorAll('[data-o]').forEach((b) => (b.onclick = async () => { await call('disconnect', { origin: b.dataset.o }); settings(); }));
   $('#lock').onclick = async () => { await call('lock'); start(); };
   $('#forget').onclick = forget;
@@ -120,7 +124,7 @@ async function settings() {
     $('#rbox').innerHTML = `<p style="font-size:13px;margin-top:12px">New recovery key. Save it now: the current one stops working once the rotation is in a block.</p><div class="card"><div class="rec">${esc(r.recovery)}</div></div>
     <label class="check"><input type="checkbox" id="rok"> I saved the new recovery key</label><label>Wallet password</label><input type="password" id="rpw"><button class="primary" id="rgo" disabled style="width:100%">Sign the rotation</button><div class="msg" id="rm"></div>`;
     $('#rok').onchange = (e) => ($('#rgo').disabled = !e.target.checked);
-    $('#rgo').onclick = async () => { $('#rgo').disabled = true; msg('#rm', 'Signing…'); try { const t = await call('rotateConfirm', { password: $('#rpw').value }); msg('#rm', `Submitted: <a target="_blank" href="${explorer()}/tx/${t.hash}">${short(t.hash)}</a>. The wallet switches to the new key once it is in a block.`, 'ok'); } catch (e) { msg('#rm', esc(e.message), 'bad'); $('#rgo').disabled = false; } };
+    $('#rgo').onclick = async () => { $('#rgo').disabled = true; msg('#rm', 'Signing…'); try { const t = await call('rotateConfirm', { password: $('#rpw').value }); msg('#rm', `Submitted: <a target="_blank" href="${link('/tx/' + t.hash)}">${short(t.hash)}</a>. The wallet switches to the new key once it is in a block.`, 'ok'); } catch (e) { msg('#rm', esc(e.message), 'bad'); $('#rgo').disabled = false; } };
   };
 }
 start().catch((e) => (view.innerHTML = `<div class="msg bad">${esc(e.message)}</div>`));

@@ -6,8 +6,10 @@
   const listeners = {};
   let n = 0;
   const waiting = new Map();
+  let chain = '0x641'; // replaced by the wallet's answer as soon as the page loads
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.data?.target !== 'unsolvable-inpage') return;
+    if (e.data.event === 'chainChanged') { if (e.data.data !== chain) { chain = e.data.data; emit('chainChanged', chain); } return; }
     const w = waiting.get(e.data.id); if (!w) return;
     waiting.delete(e.data.id);
     if (e.data.error) { const x = new Error(e.data.error.message); x.code = e.data.error.code; w.reject(x); } else w.resolve(e.data.result);
@@ -16,7 +18,7 @@
   const provider = {
     isUnsolvable: true,
     isMetaMask: false,
-    chainId: '0x640',
+    get chainId() { return chain; },
     request({ method, params } = {}) {
       if (typeof method !== 'string') return Promise.reject(Object.assign(new Error('method must be a string'), { code: -32600 }));
       const id = ++n + ':' + Math.random().toString(36).slice(2);
@@ -43,5 +45,5 @@
   const announce = () => window.dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail: Object.freeze({ info, provider }) }));
   window.addEventListener('eip6963:requestProvider', announce);
   announce();
-  setTimeout(() => emit('connect', { chainId: '0x640' }), 0);
+  provider.request({ method: 'eth_chainId' }).then((c) => { chain = c; }, () => {}).finally(() => emit('connect', { chainId: chain }));
 })();

@@ -9,3 +9,7 @@ window.addEventListener('message', (e) => {
       () => answer({ error: { code: -32603, message: 'Unsolvable Wallet is not responding: reload the page' } }));
   } catch { answer({ error: { code: -32603, message: 'Unsolvable Wallet was updated: reload the page' } }); }
 });
+// Wallet events (the network was switched) go from the background to the page's provider.
+(globalThis.browser ?? chrome).runtime.onMessage.addListener((m) => {
+  if (m?.type === 'unsolvable-event') window.postMessage({ target: 'unsolvable-inpage', event: m.event, data: m.data }, location.origin);
+});

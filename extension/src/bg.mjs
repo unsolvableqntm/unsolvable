@@ -5,8 +5,13 @@
 import * as K from '../../web/src/core.mjs';
 const X = globalThis.browser ?? globalThis.chrome; // Firefox exposes browser.*, Chrome chrome.*
 
-const DEFAULT_NET = { rpc: 'https://unsolvablequantum.com', name: 'Unsolvable testnet' };
-const CHAIN = K.CONFIG.CHAIN_ID, CHAIN_HEX = '0x' + CHAIN.toString(16);
+// The two public networks. A wallet made before mainnet support stays on the testnet it was using.
+const NETS = {
+  mainnet: { id: 'mainnet', name: 'Unsolvable mainnet', rpc: 'https://unsolvable-mainnet.fly.dev', backup: 'https://unsolvable-mainnet-2.fly.dev', chainId: 1601, coin: 'UNSOLVABLE', faucet: false },
+  testnet: { id: 'testnet', name: 'Unsolvable testnet', rpc: 'https://unsolvablequantum.com', chainId: 1600, coin: 'TEST', faucet: true },
+};
+const DEFAULT_NET = NETS.mainnet;
+const hexOf = (n) => '0x' + Number(n.chainId).toString(16);
 const GAS_PRICE = K.CONFIG.BASE_FEE * 2n;
 const LOCK_MS = 30 * 60_000;
 const READS = new Set(['eth_blockNumber', 'eth_call', 'eth_estimateGas', 'eth_gasPrice', 'eth_getBalance', 'eth_getBlockByHash', 'eth_getBlockByNumber',
@@ -19,21 +24,38 @@ const local = {
   set: (o) => X.storage.local.set(o),
   del: (k) => X.storage.local.remove(k),
 };
-const network = async () => (await local.get('network')) ?? DEFAULT_NET;
-const base = async () => (await network()).rpc.replace(/\/$/, '');
-
+async function network() {
+  const n = await local.get('network');
+  if (!n) return DEFAULT_NET;
+  if (NETS[n.id]) return NETS[n.id];
+  if (!n.id && n.rpc === NETS.testnet.rpc) return NETS.testnet; // saved by version 0.1
+  const chainId = n.chainId ?? 1600;
+  return { id: 'custom', name: n.name ?? 'Custom node', rpc: n.rpc, chainId, coin: chainId === 1601 ? 'UNSOLVABLE' : 'TEST', faucet: false };
+}
+// tries the network's node, then its backup when the first one cannot be reached
+async function reach(path, init) {
+  const net = await network(), bases = [net.rpc, net.backup].filter(Boolean).map((b) => b.replace(/\/$/, ''));
+  let e;
+  for (const b of bases) { try { const r = await fetch(b + path, init); if (r.status >= 500 && b !== bases.at(-1)) continue; return r; } catch (x) { e = x; } }
+  throw e ?? err(-32603, 'the network is not reachable');
+}
 async function rpc(method, params = []) {
-  const r = await fetch((await base()) + '/rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params }) });
-  const j = await r.json();
+  const j = await (await reach('/rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params }) })).json();
   if (j.error) throw err(j.error.code ?? -32603, j.error.message);
   return j.result;
 }
 async function api(path, body) {
-  const r = await fetch((await base()) + '/api' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const r = await reach('/api' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw err(-32000, j.error || r.statusText);
   return j;
 }
+// tells every open page that the chain changed (EIP-1193 chainChanged)
+async function announceChain() {
+  const hex = hexOf(await network());
+  for (const t of await X.tabs.query({}).catch(() => [])) { try { X.tabs.sendMessage(t.id, { type: 'unsolvable-event', event: 'chainChanged', data: hex })?.catch?.(() => {}); } catch {} }
+}
+async function useNet(net) { await local.set({ network: net.id === 'custom' ? net : { id: net.id } }); await announceChain(); return network(); }
 
 // ---------- vault and session ----------
 let cache = null; // { hex, key }
@@ -61,7 +83,7 @@ async function vault() {
 // ---------- transactions ----------
 async function submit(key, address, fields) {
   const nonce = BigInt(await rpc('eth_getTransactionCount', [address, 'pending']));
-  const { raw } = K.signTx({ gasPrice: GAS_PRICE, ...fields, nonce, from: K.fromHex(address.toLowerCase()) }, key);
+  const { raw } = K.signTx({ gasPrice: GAS_PRICE, ...fields, chainId: BigInt((await network()).chainId), nonce, from: K.fromHex(address.toLowerCase()) }, key);
   const r = await api('/tx', { raw: K.toHex(raw) });
   return r.hash;
 }
@@ -95,10 +117,10 @@ X.windows.onRemoved.addListener((wid) => { for (const [id, a] of pending) if (a.
 
 async function dapp(origin, method, params = []) {
   const v = await vault(); const connected = (await local.get('connected')) ?? {};
-  const isOn = v && connected[origin];
+  const isOn = v && connected[origin], net = await network();
   switch (method) {
-    case 'eth_chainId': return CHAIN_HEX;
-    case 'net_version': return String(CHAIN);
+    case 'eth_chainId': return hexOf(net);
+    case 'net_version': return String(net.chainId);
     case 'eth_accounts': return isOn ? [v.address] : [];
     case 'eth_requestAccounts': {
       if (!v) { X.action.openPopup?.().catch(() => {}); throw err(4100, 'create a wallet in Unsolvable Wallet first'); }
@@ -110,9 +132,13 @@ async function dapp(origin, method, params = []) {
     case 'wallet_getPermissions': return isOn ? [{ parentCapability: 'eth_accounts', invoker: origin }] : [];
     case 'wallet_requestPermissions': await dapp(origin, 'eth_requestAccounts'); return [{ parentCapability: 'eth_accounts', invoker: origin }];
     case 'wallet_revokePermissions': { delete connected[origin]; await local.set({ connected }); return null; }
-    case 'wallet_switchEthereumChain': case 'wallet_addEthereumChain':
-      if (String(params[0]?.chainId).toLowerCase() === CHAIN_HEX) return null;
-      throw err(4902, `Unsolvable Wallet only signs for the Unsolvable network (chain ${CHAIN})`);
+    case 'wallet_switchEthereumChain': case 'wallet_addEthereumChain': {
+      const want = String(params[0]?.chainId ?? '').toLowerCase();
+      if (want === hexOf(net)) return null;
+      const to = Object.values(NETS).find((n) => hexOf(n) === want);
+      if (!to) throw err(4902, 'Unsolvable Wallet only signs for the Unsolvable mainnet (chain 1601) and testnet (chain 1600)');
+      await useNet(to); return null;
+    }
     case 'eth_sendTransaction': {
       if (!isOn) throw err(4100, 'connect first (eth_requestAccounts)');
       const fields = await txFromDapp(params[0] ?? {}, v.address);
@@ -155,7 +181,7 @@ async function ui(m) {
   switch (m.op) {
     case 'state': {
       const v = await vault(), k = v && (await unlocked()), net = await network();
-      return { hasVault: !!v, address: v?.address ?? null, unlocked: !!k, network: net, chainId: Number(CHAIN), rotating: !!(await local.get('vaultNext')) };
+      return { hasVault: !!v, address: v?.address ?? null, unlocked: !!k, network: net, nets: Object.values(NETS), chainId: net.chainId, rotating: !!(await local.get('vaultNext')) };
     }
     case 'create': {
       const k = K.keygen(); await X.storage.session.set({ draft: K.toHex(k.seed) });
@@ -210,11 +236,15 @@ async function ui(m) {
     case 'connected': return (await local.get('connected')) ?? {};
     case 'disconnect': { const c = (await local.get('connected')) ?? {}; delete c[m.origin]; await local.set({ connected: c }); return c; }
     case 'setNetwork': {
+      if (m.id && NETS[m.id]) return useNet(NETS[m.id]);
       const url = String(m.rpc ?? '').trim().replace(/\/$/, '');
       if (!/^https?:\/\/[^\s/]+$/.test(url)) throw err(-32602, 'enter a node address like https://node.example.com');
+      const preset = Object.values(NETS).find((n) => n.rpc === url || n.backup === url);
+      if (preset) return useNet(preset);
       const r = await (await fetch(url + '/rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }) })).json();
-      if (r.result !== CHAIN_HEX) throw err(-32602, `that node answers chain ${r.result}, not ${CHAIN_HEX}`);
-      const net = url === DEFAULT_NET.rpc ? DEFAULT_NET : { rpc: url, name: 'Custom node' }; await local.set({ network: net }); return net;
+      const chainId = parseInt(r.result, 16);
+      if (chainId !== 1600 && chainId !== 1601) throw err(-32602, `that node answers chain ${r.result}, not the Unsolvable mainnet (0x641) or testnet (0x640)`);
+      return useNet({ id: 'custom', rpc: url, name: 'Custom node', chainId });
     }
     case 'approval': { const a = pending.get(m.id); if (!a) throw err(4001, 'this request has expired'); const k = await unlocked(); return { kind: a.kind, origin: a.origin, payload: { ...a.payload, fields: undefined }, unlocked: !!k, network: await network() }; }
     case 'decide': return decide(m.id, m.ok, m.password);
