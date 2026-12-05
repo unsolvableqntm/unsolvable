@@ -19,6 +19,8 @@ function run() {
   // ---------- mainnet (JSON-RPC over fetch) and guardians ----------
   const mrpc = async (method, params = []) => { const r = await (await fetch(M.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json(); if (r.error) throw new Error(r.error.message); return r.result; };
   let state = { deposits: [], locks: [], liquidity: null, threshold: 2 };
+  // what the Robinhood Chain contract holds, read from the public RPC (no wallet needed)
+  const held = async () => { const r = await (await fetch(R.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: R.token, data: hex(K.concat(B.selector('balanceOf(address)'), word(R.bridge))) }, 'latest'] }) })).json(); if (r.error) throw new Error(r.error.message); return BigInt(r.result || '0x0'); };
   async function refresh() {
     const all = (await Promise.all(M.guardians.map((u) => fetch(u.replace(/\/$/, '') + '/api/bridge', { cache: 'no-store' }).then((r) => r.json()).catch(() => null)))).filter((s) => s?.enabled);
     if (!all.length) { $('#b-guard').textContent = 'guardians not reachable, retrying'; return; }
@@ -27,6 +29,7 @@ function run() {
     $('#b-guard').textContent = `${state.threshold} of ${N} guardians sign each transfer · ${all.length} online`;
     $('#b-liq').textContent = state.liquidity == null ? '…' : state.liquidity > 0n ? `${coin(state.liquidity)} ${sym}` : 'opens with the first deposit';
     mrpc('eth_getBalance', [B.VAULT, 'latest']).then((v) => ($('#b-reserve').textContent = `${coin(v)} ${sym}`)).catch(() => {});
+    held().then((v) => ($('#b-held').textContent = v > 0n ? `${coin(v)} ${sym}, all deposited by users` : 'nothing yet: it only holds deposits')).catch(() => {});
     if (key) mrpc('eth_getBalance', [wallet.address, 'latest']).then((v) => { uBal = BigInt(v); $('#l-bal').textContent = `${coin(v)} ${sym}`; }).catch(() => {});
     if (acct) rhBalance().then((v) => ($('#d-bal').textContent = `${coin(v)} ${sym}`)).catch(() => {});
     list();

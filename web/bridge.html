@@ -20,7 +20,7 @@
 </style></head>
 <body><main><div class="wrap" id="view">
 <h1>Bridge</h1>
-<p class="lede">$UNSOLVABLE on Robinhood Chain and the native coin of the Unsolvable mainnet, one for one, in both directions. The bridge pays out of a reserve written into the mainnet’s first block. It never mints.</p>
+<p class="lede">$UNSOLVABLE on Robinhood Chain and the native coin of the Unsolvable mainnet, one for one, in both directions. The bridge pays out of a reserve written into the mainnet’s first block. It never mints. That reserve lives on Unsolvable, not on Robinhood Chain: the Robinhood Chain contract only ever holds what people deposit into it.</p>
 
 <div class="card" style="margin-bottom:16px" id="closed"><div class="hd"><h2>Status: not open yet</h2><span class="note">opens with the mainnet</span></div><div class="bd">
   <p class="dim" style="margin:0 0 18px">Nothing can be moved until the mainnet starts. Until this page says otherwise, no address shown anywhere else is the bridge.</p>
@@ -37,7 +37,8 @@
 
 <div id="app" hidden>
   <div class="card" style="margin-bottom:16px"><div class="hd"><h2>Status: open</h2><span class="note" id="b-guard"></span></div><div class="bd">
-    <div class="kv"><span class="dim">Reserve left in the vault</span><span id="b-reserve">…</span></div>
+    <div class="kv"><span class="dim">Reserve in the vault on Unsolvable, since block 0</span><span id="b-reserve">…</span></div>
+    <div class="kv"><span class="dim">Held by the Robinhood Chain contract</span><span id="b-held">…</span></div>
     <div class="kv"><span class="dim">Available to move back to Robinhood Chain</span><span id="b-liq">…</span></div>
     <div class="kv"><span class="dim">Robinhood Chain contract</span><span id="b-rh"></span></div>
     <p class="dim" style="margin:0">No outside security review has been done yet. Start with a small amount. A deposit is released once Robinhood Chain finalizes it, usually about 15 minutes.</p>
