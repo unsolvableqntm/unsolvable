@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Start here</title>
+<style>
+.go { display: grid; gap: 16px; }
+.step { display: grid; grid-template-columns: 56px 1fr; gap: 18px; align-items: start; }
+.step .n { font: 600 15px var(--font-mono); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid currentColor; opacity: .8; }
+.step h2 { font-size: 20px; margin: 4px 0 8px; }
+.step p { margin: 0 0 10px; }
+.step > div { min-width: 0; }
+.step .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 6px 0 4px; }
+.split > div { border: 1px solid var(--line, rgba(0,0,0,.08)); border-radius: 12px; padding: 14px 16px; }
+.split b { display: block; margin-bottom: 4px; }
+.words { display: grid; grid-template-columns: 170px 1fr; gap: 10px 18px; margin: 0; }
+.words dt { font-weight: 600; } .words dd { margin: 0; }
+pre.cmd { margin: 8px 0 0; font-size: 13px; overflow-x: auto; }
+@media (max-width: 640px) { .step { grid-template-columns: 1fr; gap: 8px; } .split { grid-template-columns: 1fr; } .words { grid-template-columns: 1fr; gap: 2px; } .words dd { margin-bottom: 10px; } }
+</style></head>
+<body><main><div class="wrap" id="view">
+<h1>Start here</h1>
+<p class="lede">Unsolvable is a layer 1 blockchain secured by one hash function. Accounts sign with SLH-DSA, blocks are sealed with Keccak proof of work, and the EVM runs without a single elliptic curve. Here is how to get in, in a few minutes.</p>
+
+<div class="go">
+<div class="card"><div class="bd step"><span class="n">1</span><div>
+  <h2>Make a wallet</h2>
+  <p class="dim">Your key is made in your browser and never leaves it. Save the recovery key it shows you once: it is the only way back in. The same address works on the mainnet and the testnet.</p>
+  <div class="links"><a class="link" href="/wallet">Open the wallet</a><a class="link" href="/extension">Or the browser extension</a></div>
+</div></div></div>
+
+<div class="card"><div class="bd step"><span class="n">2</span><div>
+  <h2>Get coins</h2>
+  <div class="split">
+    <div><b>Mine them</b><span class="dim">Open the miner, put your Unsolvable address and press start. Every block you seal pays 2 coins. Use the address from step 1, never a MetaMask one: this chain cannot use that key.</span><div style="margin-top:8px"><a class="link" href="/mine">Mine from this tab</a></div></div>
+    <div><b>Bridge them</b><span class="dim">Hold $UNSOLVABLE on Robinhood Chain? Deposit it on the bridge and the vault pays you the same amount on the mainnet once Robinhood Chain finalizes it, usually 15 to 30 minutes.</span><div style="margin-top:8px"><a class="link" href="/bridge">Open the bridge</a></div></div>
+  </div>
+</div></div></div>
+
+<div class="card"><div class="bd step"><span class="n">3</span><div>
+  <h2>Use them</h2>
+  <p class="dim">Send coins to anyone, create your own token in one click, or move coins back to Robinhood Chain through the bridge, one for one. Every transaction carries a 17,088-byte hash-based signature and is signed in about a second.</p>
+  <div class="links"><a class="link" href="/wallet">Send or create a token</a><a class="link" href="/bridge">Move back to Robinhood Chain</a></div>
+</div></div></div>
+
+<div class="card"><div class="bd step"><span class="n">4</span><div>
+  <h2>Build on it</h2>
+  <p class="dim">It is the EVM, so Solidity contracts deploy unchanged with Foundry or Hardhat: a DEX, tokens, NFTs, games. The one difference is signatures: there is no ecrecover, so contracts check hash-based signatures through a native precompile. Dapps connect through the wallet extension, like they do with MetaMask.</p>
+  <pre class="cmd">RPC       https://unsolvable-mainnet.fly.dev/rpc
+Chain id  1601 (mainnet) · 1600 (testnet)</pre>
+  <div class="links" style="margin-top:10px"><a class="link" href="/developers">Developer docs</a><a class="link" href="/docs">The protocol, byte for byte</a></div>
+</div></div></div>
+
+<div class="card"><div class="bd step"><span class="n">5</span><div>
+  <h2>Check everything yourself</h2>
+  <p class="dim">You don’t have to trust us. Your browser can run live checks against the nodes, the explorer shows every block and miner, and one command runs your own node, which checks the whole chain from block 0.</p>
+  <pre class="cmd">node server.mjs --mainnet</pre>
+  <div class="links" style="margin-top:10px"><a class="link" href="/verification">Live checks</a><a class="link" href="/explorer">Explorer</a><a class="link" href="/node">Run a node</a></div>
+</div></div></div>
+</div>
+
+<div class="card" style="margin-top:16px"><div class="hd"><h2>Words you will see</h2></div><div class="bd"><dl class="words">
+  <dt>Mainnet</dt><dd>The real chain, id 1601, live since December 4. Its coins are what the bridge pays out.</dd>
+  <dt>Testnet</dt><dd>A twin chain for trying things, id 1600. Test coins are free and have no value.</dd>
+  <dt>Vault</dt><dd>The contract at 0x…0f05 that has held 1,000,000,000 coins since block 0, one for every $UNSOLVABLE on Robinhood Chain.</dd>
+  <dt>Guardians</dt><dd>Three signers; any two must sign each bridge transfer, and each signature is locked to one recipient and one amount.</dd>
+  <dt>SLH-DSA</dt><dd>The NIST signature standard (FIPS 205) built on hashes alone. Every account here signs with it.</dd>
+</dl></div></div>
+
+<p class="dim" style="margin-top:18px">Stuck somewhere? Ask in the <a class="link" href="/community">community</a>, the team reads every channel.</p>
+</div></main></body></html>
