@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Is your wallet quantum-exposed?</title>
+<style>
+.ask { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 10px; }
+.ask input { flex: 1 1 320px; min-width: 0; font-family: var(--font-mono); }
+.eg { font-size: 13px; opacity: .7; } .eg button { background: none; border: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; padding: 0 2px; }
+.verdict { margin: 26px 0 8px; }
+.verdict .big { font-family: var(--font-serif, serif); font-size: clamp(40px, 7vw, 76px); line-height: 1; letter-spacing: -.02em; }
+.verdict .big.bad { color: var(--color-accent-strong, #c2185b); }
+.verdict p { max-width: 720px; margin: 14px 0 0; }
+.chains { display: grid; gap: 0; margin-top: 18px; }
+.chain { display: grid; grid-template-columns: 150px 1fr auto; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line, rgba(0,0,0,.08)); align-items: baseline; }
+.chain:first-child { border-top: 0; }
+.chain b { font-weight: 600; } .chain .st { font-weight: 600; white-space: nowrap; } .chain .st.bad { color: var(--color-accent-strong, #c2185b); } .chain .st.ok { color: var(--ok, #2e7d32); }
+.share { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+canvas#card { width: 100%; max-width: 600px; border-radius: 12px; border: 1px solid var(--line, rgba(0,0,0,.08)); margin-top: 16px; display: block; }
+.why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .why { grid-template-columns: 1fr; } .chain { grid-template-columns: 1fr auto; } .chain .what { grid-column: 1 / -1; order: 3; } }
+</style></head>
+<body><main><div class="wrap" id="view">
+<h1>Is your wallet quantum-exposed?</h1>
+<p class="lede">Every Bitcoin, Ethereum and Solana wallet signs with an elliptic curve. Once its public key is on chain, a large enough quantum computer can turn it back into the private key. Paste an address and see if yours is already out there.</p>
+<div class="card"><div class="bd">
+  <form class="ask" id="f" autocomplete="off"><input id="a" placeholder="0x…, bc1…, or a Solana address" spellcheck="false"><button class="btn primary" type="submit" id="go">Check</button></form>
+  <div class="eg">Try <button type="button" data-eg="0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045">vitalik.eth</button> · Checked from your browser against public nodes. Nothing is sent to us or stored.</div>
+  <div id="out"></div>
+</div></div>
+
+<div class="why" style="margin-top:16px">
+  <div class="card"><div class="hd"><h2>How a key gets out</h2></div><div class="bd"><p class="dim" style="margin:0">An address is a hash of the public key, so a fresh wallet hides it. The first transaction it signs puts the public key on chain, and every signature after that repeats it. On Solana and Bitcoin Taproot, the address is the key from day one.</p></div></div>
+  <div class="card"><div class="hd"><h2>Why it matters</h2></div><div class="bd"><p class="dim" style="margin:0">Shor’s algorithm, on a large enough quantum computer, recovers a private key from an elliptic-curve public key. No such machine exists today. But a public key, once published, stays public forever: anyone can save it now and try later.</p></div></div>
+  <div class="card"><div class="hd"><h2>The way out</h2></div><div class="bd"><p class="dim" style="margin:0">Unsolvable has no curve at all. Accounts sign with SLH-DSA, a NIST standard built on hashes alone, so a public key gives nothing to solve. <a class="link" href="/start">Start here</a>, or move your token with <a class="link" href="/move">Move off the curve</a>.</p></div></div>
+</div>
+</div></main>
+<script type="module" src="/js/exposed.js"></script></body></html>

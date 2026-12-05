@@ -93,7 +93,7 @@ function run() {
       if (allowance < amount) await rhSend(R.token, B.encodeApprove(R.bridge, amount), 'Approve', el);
       const h = await rhSend(R.bridge, B.encodeDeposit(amount, to), 'Deposit', el);
       mine.deposits.add(lower(h)); save();
-      msg(el, `Deposited ${coin(amount)} ${sym}. Once Robinhood Chain finalizes it (usually about 15 minutes), the guardians sign and the coins arrive at ${short(to)}. Follow it below.`);
+      msg(el, `Deposited ${coin(amount)} ${sym}. Once Robinhood Chain finalizes it (usually 15 to 30 minutes), the guardians sign and the coins arrive at ${short(to)}. Follow it below.`);
       refresh();
     } catch (e) { msg(el, e.message, true); } finally { $('#d-go').disabled = !acct; }
   };

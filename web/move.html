@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Move off the curve</title>
+<style>
+.mv { display: grid; gap: 14px; }
+.mv .card { transition: opacity .2s; }
+.mv .card.wait { opacity: .5; }
+.sh { display: flex; align-items: center; gap: 14px; }
+.sh .n { font: 600 14px var(--font-mono); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid currentColor; flex: none; }
+.card.done .sh .n { background: currentColor; } .card.done .sh .n span { color: var(--color-background, #fff); }
+.sh h2 { font-size: 18px; margin: 0; } .sh .v { margin-left: auto; font: 500 13px var(--font-mono); opacity: .7; text-align: right; overflow-wrap: anywhere; }
+.bd2 { padding-top: 14px; }
+.rk { font: 500 17px var(--font-mono); overflow-wrap: anywhere; padding: 14px; border: 1px dashed var(--line, rgba(0,0,0,.2)); border-radius: 10px; margin: 8px 0 12px; }
+.amt { display: flex; gap: 8px; } .amt input { flex: 1; min-width: 0; }
+.trk { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 12px; }
+.trk li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; }
+.trk li i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid currentColor; margin-top: 5px; opacity: .35; }
+.trk li.on i { opacity: 1; animation: pulse 1.2s infinite; } .trk li.ok i { opacity: 1; background: currentColor; }
+.trk li b { display: block; font-weight: 600; } .trk li span { font-size: 13px; opacity: .7; overflow-wrap: anywhere; }
+@keyframes pulse { 50% { transform: scale(.7); } }
+.landed { font-family: var(--font-serif, serif); font-size: clamp(30px, 5vw, 48px); line-height: 1.05; margin: 18px 0 6px; }
+@media (max-width: 640px) { .sh .v { display: none; } }
+</style></head>
+<body><main><div class="wrap" id="view">
+<h1>Move off the curve</h1>
+<p class="lede">Bring your $UNSOLVABLE from Robinhood Chain to the Unsolvable mainnet, where your coins answer to a hash-based key with nothing for a quantum computer to solve. One page, four steps, one for one.</p>
+<div class="mv">
+  <div class="card" id="c1"><div class="bd"><div class="sh"><span class="n"><span>1</span></span><h2>Your Unsolvable wallet</h2><span class="v" id="v1"></span></div><div class="bd2" id="b1"></div></div></div>
+  <div class="card wait" id="c2"><div class="bd"><div class="sh"><span class="n"><span>2</span></span><h2>Your Robinhood Chain wallet</h2><span class="v" id="v2"></span></div><div class="bd2" id="b2"></div></div></div>
+  <div class="card wait" id="c3"><div class="bd"><div class="sh"><span class="n"><span>3</span></span><h2>How much to move</h2><span class="v" id="v3"></span></div><div class="bd2" id="b3"></div></div></div>
+  <div class="card wait" id="c4"><div class="bd"><div class="sh"><span class="n"><span>4</span></span><h2>Watch it land</h2><span class="v" id="v4"></span></div><div class="bd2" id="b4"><p class="dim" style="margin:0">Each step shows here live, from Robinhood Chain to your coins on the mainnet.</p></div></div></div>
+</div>
+<p class="dim" style="margin-top:18px">The bridge pays from a reserve written into the mainnet’s first block and never mints. No outside security review has been done yet, so start with a small amount. Prefer the full controls? Use the <a class="link" href="/bridge">bridge page</a>.</p>
+</div></main>
+<script type="module" src="/js/move.js"></script></body></html>

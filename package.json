@@ -28,7 +28,8 @@
     "build:web": "node tools/build-web.mjs",
     "build:extension": "node tools/build-extension.mjs",
     "verify-release": "node tools/verify-release.mjs",
-    "test:bridge-e2e": "node qa/bridge-e2e.mjs"
+    "test:bridge-e2e": "node qa/bridge-e2e.mjs",
+    "test:move-page": "node qa/move-page.mjs"
   },
   "engines": {
     "node": ">=20"
