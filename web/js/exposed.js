@@ -2,6 +2,7 @@
 // against public nodes (EVM chains: number of transactions the address has signed; Bitcoin: spends; Solana and
 // Taproot: the address is the key). Nothing goes through our servers.
 import { $, esc } from '/js/ui.js';
+import { keccak, toHex, fromHex, concat } from '/js/core.js';
 
 const EVM = [
   ['Ethereum', 'https://ethereum-rpc.publicnode.com', 'https://eth.blockscout.com/address/'],
@@ -15,6 +16,32 @@ const num = (n) => Number(n).toLocaleString('en-US');
 const rpc = async (url, method, params) => { const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }); const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result; };
 const withTimeout = (p, ms = 9000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('no answer')), ms))]);
 
+// name.eth → address, through the ENS registry on Ethereum (resolver(node), then addr(node))
+const ENS = '0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e';
+function namehash(name) {
+  let node = new Uint8Array(32);
+  for (const label of name.toLowerCase().split('.').reverse()) node = keccak(concat(node, keccak(new TextEncoder().encode(label))));
+  return toHex(node).slice(2);
+}
+async function resolveEns(name) {
+  try { return await resolveOnChain(name); } catch (e) {
+    // names moved off the mainnet registry: ask the public ENS gateways
+    for (const u of ['https://api.ensideas.com/ens/resolve/', 'https://api.ensdata.net/']) {
+      try { const j = await withTimeout(fetch(u + encodeURIComponent(name.toLowerCase())).then((r) => r.json())); if (/^0x[0-9a-fA-F]{40}$/.test(j.address ?? '')) return j.address; } catch {}
+    }
+    throw e;
+  }
+}
+async function resolveOnChain(name) {
+  const url = EVM[0][1], node = namehash(name);
+  const res = await withTimeout(rpc(url, 'eth_call', [{ to: ENS, data: '0x0178b8bf' + node }, 'latest']));
+  const resolver = '0x' + (res ?? '').slice(-40);
+  if (!res || /^0x0+$/.test(resolver)) throw new Error(`${name} has no ENS record.`);
+  const a = await withTimeout(rpc(url, 'eth_call', [{ to: resolver, data: '0x3b3b57de' + node }, 'latest']));
+  const addr = '0x' + (a ?? '').slice(-40);
+  if (!a || /^0x0+$/.test(addr)) throw new Error(`${name} does not point to an address.`);
+  return addr;
+}
 function kind(a) {
   if (/^0x[0-9a-fA-F]{40}$/.test(a)) return 'evm';
   if (/^bc1p[02-9ac-hj-np-z]{58}$/i.test(a)) return 'taproot';
@@ -94,8 +121,10 @@ async function run(a) {
   history.replaceState(null, '', '?a=' + encodeURIComponent(a));
   out.innerHTML = '<p class="dim" style="margin:18px 0 0">Asking the networks…</p>'; $('#go').disabled = true;
   try {
+    let shown = a;
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)*\.eth$/i.test(a)) { a = await resolveEns(a); shown = `${shown} → ${a}`; }
     const r = await check(a), v = verdict(r);
-    out.innerHTML = `<div class="verdict"><div class="big${v.bad ? ' bad' : ''}">${esc(v.big)}</div><p>${esc(v.text)}</p></div>
+    out.innerHTML = `<p class="dim mono" style="margin:18px 0 0;overflow-wrap:anywhere">${esc(shown)}</p><div class="verdict"><div class="big${v.bad ? ' bad' : ''}">${esc(v.big)}</div><p>${esc(v.text)}</p></div>
       <div class="chains">${r.rows.map((x) => `<div class="chain"><b>${esc(x.chain)}</b><span class="what dim">${esc(x.what)}${x.link ? ` <a class="link" href="${esc(x.link)}" target="_blank" rel="noopener">See it</a>` : ''}</span><span class="st ${x.st}">${esc(x.label)}</span></div>`).join('')}</div>
       <canvas id="card" aria-label="Share card"></canvas>
       <div class="share"><a class="btn primary" id="post" target="_blank" rel="noopener">Post it on X</a><button class="btn" id="save" type="button">Save the card</button><a class="btn" href="/start">Get a wallet with nothing to solve</a></div>`;
@@ -107,5 +136,5 @@ async function run(a) {
 }
 
 $('#f').onsubmit = (e) => { e.preventDefault(); run($('#a').value); };
-document.querySelectorAll('[data-eg]').forEach((b) => (b.onclick = () => { $('#a').value = b.dataset.eg; run(b.dataset.eg); }));
+document.querySelectorAll('[data-eg]').forEach((b) => (b.onclick = () => { $('#a').value = b.textContent; run(b.textContent); }));
 const q = new URLSearchParams(location.search).get('a'); if (q) { $('#a').value = q; run(q); }
