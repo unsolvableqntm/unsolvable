@@ -9,7 +9,7 @@
 <body><main><div class="wrap" id="view">
 <h1>Unsolvable Wallet for Chrome and Firefox</h1>
 <p class="lede">A browser wallet with no elliptic curve. Your key is made on your device and signs with SLH-DSA (NIST FIPS 205), a signature built on hashes alone. Send and receive, rotate your key without changing your address, and connect to dapps through the standard provider interface.</p>
-<div class="row" style="margin-bottom:28px"><a class="btn primary" id="dl" href="/downloads/unsolvable-wallet-0.2.0.zip">Download for Chrome</a><a class="btn" href="/downloads/unsolvable-wallet-firefox-0.2.0.zip">Download for Firefox</a><span class="note">Store listings are on their way. Until then, it installs by hand in a minute. Same code for both browsers.</span></div>
+<div class="row" style="margin-bottom:28px"><a class="btn primary" id="dl" href="/downloads/unsolvable-wallet-0.2.1.zip">Download for Chrome</a><a class="btn" href="/downloads/unsolvable-wallet-firefox-0.2.1.zip">Download for Firefox</a><span class="note">Store listings are on their way. Until then, it installs by hand in a minute. Same code for both browsers.</span></div>
 <div class="shots"><img src="/img/extension/1-wallet.png" alt="Balance and address"><img src="/img/extension/5-approve-tx.png" alt="A dapp asks to send a transaction"><img src="/img/extension/3-send.png" alt="Sending, signed with SLH-DSA"></div>
 <div class="grid g2">
 <div class="card"><div class="hd"><h2>Install by hand in Chrome</h2></div><div class="bd"><ol class="steps">
@@ -38,6 +38,6 @@ const { publicKey } = await unsolvable.request({ method: "unsolvable_getPublicKe
 <p class="note" style="margin-top:20px">The wallet collects nothing about you (<a class="link" href="/privacy">privacy</a>). Its source code is public: <a class="link" href="https://github.com/unsolvableqntm/unsolvable/tree/main/extension/src">github.com/unsolvableqntm/unsolvable</a>.</p>
 </div></main>
 <script type="module">
-fetch('/downloads/unsolvable-wallet-0.2.0.zip.sha256').then((r) => r.ok ? r.text() : '').then((t) => { document.getElementById('sum').textContent = t.split(/\s/)[0] || 'unavailable'; });
+fetch('/downloads/unsolvable-wallet-0.2.1.zip.sha256').then((r) => r.ok ? r.text() : '').then((t) => { document.getElementById('sum').textContent = t.split(/\s/)[0] || 'unavailable'; });
 </script>
 </body></html>

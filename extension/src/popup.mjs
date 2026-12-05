@@ -61,7 +61,7 @@ function unlockView() {
   <button class="primary" id="go" style="width:100%">Unlock</button><div class="msg" id="m"></div>
   <div class="foot"><button class="link" id="forget">Remove this wallet from the browser</button></div>`;
   const go = async () => { msg('#m', 'Unlocking…'); try { await call('unlock', { password: $('#pw').value }); start(); } catch (e) { msg('#m', esc(e.message), 'bad'); } };
-  $('#go').onclick = go; $('#pw').onkeydown = (e) => e.key === 'Enter' && go(); $('#pw').focus();
+  $('#go').onclick = go; $('#pw').onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('#pw').focus();
   $('#forget').onclick = forget;
 }
 async function forget() { if (confirm('Remove the wallet from this browser? Without your recovery key the account is lost.')) { await call('forget'); start(); } }

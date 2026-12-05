@@ -67,7 +67,7 @@ function unlock() {
   <div class="card" style="max-width:520px"><div class="bd"><div class="field"><label>Password</label><input type="password" id="pw" autocomplete="current-password"></div>
   <div class="row"><button class="btn primary" id="go">Unlock</button><button class="btn" id="forget">Forget this wallet</button></div><div class="msg" id="umsg"></div></div></div>`;
   const go = async () => { try { $('#umsg').textContent = 'Unlocking…'; const seed = await K.decryptSeed(wallet.box, $('#pw').value); key = K.keygen(seed); dash(); } catch (e) { $('#umsg').className = 'msg bad'; $('#umsg').textContent = e.message; } };
-  $('#go').onclick = go; $('#pw').onkeydown = (e) => e.key === 'Enter' && go();
+  $('#go').onclick = go; $('#pw').onkeydown = (e) => { if (e.key === 'Enter') go(); };
   $('#forget').onclick = () => { if (confirm('Remove the wallet from this browser? Without your recovery key the account is lost.')) { store.clear(); wallet = null; start(); } };
 }
 
