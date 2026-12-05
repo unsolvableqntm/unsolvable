@@ -32,7 +32,8 @@ view.innerHTML = `<h1>Mine from this tab</h1>
   <div class="field" style="min-width:0"><label>Network</label><select id="net" style="width:100%;max-width:100%;min-width:0;text-overflow:ellipsis"><option value="mainnet">Mainnet (real coins)</option><option value="testnet">Testnet (test coins)</option></select></div>
   <div class="field"><label>Reward address</label><input id="addr" placeholder="0x…" value="${saved ? saved.address : ''}"></div>
   <p class="note" id="bal" style="margin:-6px 0 12px"></p>
-  ${saved ? '' : `<p class="note" style="margin-top:-6px">No wallet in this browser yet. <a class="link" href="/wallet">Create one</a> or paste any address.</p>`}
+  ${saved ? '' : `<p class="note" style="margin-top:-6px">No wallet in this browser yet. <a class="link" href="/wallet">Create one</a> or paste an address from your Unsolvable wallet or extension.</p>`}
+  <p class="note" style="margin:-4px 0 12px">Not a MetaMask or Robinhood Chain address: coins mined to it could never move here, because this chain does not use its key.</p>
   <p class="note" id="lbnote" style="margin:-4px 0 14px">Every block you seal shows up in the weekly <a class="link" href="/leaderboard">mining leaderboard</a>.</p>
   <div class="field"><label>Threads: <span id="thv">${Math.max(1, cores - 1)}</span> of ${cores}</label><input type="range" id="th" min="1" max="${cores}" value="${Math.max(1, cores - 1)}"></div>
   <label class="row" id="gpurow" style="margin:-4px 0 16px;display:none"><input type="checkbox" id="gpu" checked> <span>Use the graphics card (WebGPU) <span class="note" id="gpuinfo"></span></span></label>
@@ -52,9 +53,24 @@ $('#go').onclick = () => (running ? stop() : startMining());
 
 let gpu = null, useGpu = false;
 if (navigator.gpu) { $('#gpurow').style.display = 'flex'; }
+// a MetaMask / Robinhood Chain address has an ECDSA key this chain never accepts: coins mined to it are stuck
+async function evmAddress(a) {
+  a = a.toLowerCase();
+  try { const e = window.ethereum; if (e && !e.isUnsolvable) { const accs = await e.request({ method: 'eth_accounts' }); if ((accs ?? []).some((x) => x.toLowerCase() === a)) return true; } } catch {}
+  try {
+    const call = (method, params) => fetch('https://rpc.mainnet.chain.robinhood.com', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }).then((r) => r.json()).then((j) => j.result);
+    const [n, bal] = await Promise.all([call('eth_getTransactionCount', [a, 'latest']), call('eth_call', [{ to: '0xBc434abB8b52C7573E19601Bf088dC63FE13Ae4d', data: '0x70a08231' + a.slice(2).padStart(64, '0') }, 'latest'])]);
+    if (parseInt(n || '0x0', 16) > 0 || BigInt(bal || '0x0') > 0n) return true;
+  } catch {}
+  return false;
+}
 async function startMining() {
   me = $('#addr').value.trim();
   if (!/^0x[0-9a-fA-F]{40}$/.test(me)) { $('#state').textContent = 'enter a 0x address first'; return; }
+  if (!(saved && saved.address.toLowerCase() === me.toLowerCase())) {
+    $('#state').textContent = 'checking the address…';
+    if (await evmAddress(me)) { $('#state').innerHTML = 'that is a MetaMask / Robinhood Chain address: coins mined to it could never move here. Use the address of your <a class="link" href="/wallet">Unsolvable wallet</a>.'; return; }
+  }
   running = true; $('#go').textContent = 'Stop'; $('#go').classList.remove('primary');
   useGpu = !!(navigator.gpu && $('#gpu').checked);
   if (useGpu) {
