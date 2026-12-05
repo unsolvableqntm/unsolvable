@@ -45,7 +45,16 @@ function run() {
     held().then((v) => ($('#b-held').textContent = v > 0n ? `${coin(v)} ${sym}, all deposited by users` : 'nothing yet: it only holds deposits')).catch(() => {});
     if (key) mrpc('eth_getBalance', [wallet.address, 'latest']).then((v) => { uBal = BigInt(v); $('#l-bal').textContent = `${coin(v)} ${sym}`; }).catch(() => {});
     if (acct) rhBalance().then((v) => ($('#d-bal').textContent = `${coin(v)} ${sym}`)).catch(() => {});
-    list();
+    list(); everyone();
+  }
+  // every transfer so far, newest first: the bridge working in public
+  function everyone() {
+    const rows = [
+      ...state.deposits.map((d) => ({ k: 'd', n: Number(d.nonce ?? 0), html: `<div class="xfer"><div><div class="amt">${coin(d.amount)} ${esc(sym)} → Unsolvable</div><div class="dim">to ${esc(short(d.to))}${d.rhTx && R.explorer ? ` · <a class="link" href="${esc(R.explorer)}/tx/${esc(d.rhTx)}" target="_blank" rel="noopener">deposit</a>` : ''}</div></div><span class="note">${d.released ? 'released on Unsolvable' : `${signed(d)} of ${N} signed`}</span></div>` })),
+      ...state.locks.map((l) => ({ k: 'l', n: Number(l.block ?? 0), html: `<div class="xfer"><div><div class="amt">${coin(l.amount)} ${esc(sym)} → Robinhood Chain</div><div class="dim">to ${esc(short(l.to))}${l.block ? ` · <a class="link" href="/block/${Number(l.block)}?net=mainnet">locked in block ${Number(l.block).toLocaleString('en-US')}</a>` : ''}</div></div><span class="note">${l.claimed ? 'claimed on Robinhood Chain' : signed(l) >= state.threshold ? 'signed, ready to claim' : `${signed(l)} of ${N} signed`}</span></div>` })),
+    ].reverse().slice(0, 8);
+    $('#all-card').hidden = !rows.length;
+    if (rows.length) $('#all-x').innerHTML = rows.map((r) => r.html).join('');
   }
 
   // ---------- Robinhood Chain through the visitor's wallet ----------
