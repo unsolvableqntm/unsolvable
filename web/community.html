@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Community</title>
+<style>
+.chat { display: grid; grid-template-columns: 220px 1fr; height: max(480px, calc(100vh - 300px)); padding: 0; overflow: hidden; }
+.chans { border-right: 1px solid var(--line, rgba(0,0,0,.08)); padding: 18px 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+.chans .lbl { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .55; padding: 0 10px 8px; }
+.chans button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 8px; font-size: 14px; color: inherit; opacity: .7; }
+.chans button:hover { background: rgba(127,127,127,.08); opacity: 1; }
+.chans button.on { background: rgba(127,127,127,.14); opacity: 1; font-weight: 600; }
+.chans button.new::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-left: auto; }
+.chans .hash { font-family: var(--font-mono); opacity: .5; }
+.chans .online { margin-top: auto; padding: 12px 10px 0; font-size: 12px; opacity: .6; }
+.room { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.room-hd { padding: 16px 20px; border-bottom: 1px solid var(--line, rgba(0,0,0,.08)); display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.room-hd b { font-size: 15px; } .room-hd span { font-size: 13px; opacity: .6; }
+.msgs { flex: 1; overflow-y: auto; padding: 12px 0 8px; }
+.m { padding: 2px 20px; position: relative; }
+.m:hover { background: rgba(127,127,127,.05); }
+.m.head { margin-top: 12px; }
+.m .who { font-weight: 600; font-size: 14px; }
+.m .who.team { color: var(--color-accent-strong, #c2185b); }
+.m .tm { font-size: 11px; opacity: .5; margin-left: 8px; }
+.m .role { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin-left: 6px; color: var(--color-accent-strong, #c2185b); }
+.m .tx { font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.m .rp { font-size: 12px; opacity: .6; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m .act { position: absolute; right: 14px; top: 2px; display: none; font-size: 12px; cursor: pointer; opacity: .6; background: none; border: 0; color: inherit; padding: 4px 6px; }
+.m:hover .act { display: block; }
+.empty-room { padding: 40px 20px; opacity: .6; font-size: 14px; }
+.composer { border-top: 1px solid var(--line, rgba(0,0,0,.08)); padding: 12px 16px 14px; }
+.composer .rpl { font-size: 12px; opacity: .7; margin-bottom: 6px; display: none; }
+.composer .rpl button { background: none; border: 0; color: inherit; cursor: pointer; text-decoration: underline; font-size: 12px; }
+.composer .row { display: flex; gap: 8px; align-items: center; }
+.composer input { flex: 1; min-width: 0; }
+.composer .nm { font-size: 12px; opacity: .65; margin-top: 6px; }
+.composer .nm button { background: none; border: 0; color: inherit; cursor: pointer; text-decoration: underline; font-size: 12px; padding: 0; }
+.composer .err { font-size: 12px; color: var(--bad, #b3261e); margin-top: 6px; min-height: 0; }
+.rules { font-size: 13px; opacity: .65; margin: 14px 0 0; }
+@media (max-width: 760px) {
+  .chat { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: max(460px, calc(100svh - 230px)); }
+  .chans { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--line, rgba(0,0,0,.08)); padding: 8px; overflow-x: auto; gap: 4px; }
+  .chans .lbl, .chans .online { display: none; }
+  .chans button { padding: 6px 10px; white-space: nowrap; }
+  .room-hd { padding: 10px 14px; } .room-hd span { display: none; }
+  .m { padding: 2px 14px; }
+}
+</style></head>
+<body><main><div class="wrap" id="view">
+<h1>Community</h1>
+<p class="lede">Talk with the team and with everyone mining, bridging and building on Unsolvable. Messages are public and live.</p>
+<div class="card chat">
+  <aside class="chans" id="chans"><div class="lbl">Channels</div><div class="online" id="online"></div></aside>
+  <section class="room">
+    <div class="room-hd"><b id="rname"># general</b><span id="rabout"></span></div>
+    <div class="msgs" id="msgs"><div class="empty-room">Loading…</div></div>
+    <form class="composer" id="form" autocomplete="off">
+      <div class="rpl" id="rpl"></div>
+      <div class="row" id="namerow" hidden><input id="name" maxlength="20" placeholder="Pick a name to chat"><button class="btn" type="button" id="nameok">Join</button></div>
+      <div class="row" id="sayrow"><input id="text" maxlength="400" placeholder="Message #general"><button class="btn primary" type="submit" id="send">Send</button></div>
+      <div class="nm" id="nm"></div>
+      <div class="err" id="err"></div>
+    </form>
+  </section>
+</div>
+<p class="rules">The team is marked <b>team</b> and will never message you first, never ask for a recovery key or a seed phrase, and never send you a link to another site. Links to other sites are switched off here.</p>
+</div></main>
+<script type="module" src="/js/community.js"></script></body></html>

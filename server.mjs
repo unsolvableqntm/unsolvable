@@ -41,10 +41,18 @@ const api = new Api(chain, { faucetKey, nodeName: env.NODE_NAME ?? 'node', versi
 api.genesis = genesis;
 if (peers.length || env.P2P !== 'off') { api.p2p = new P2P(chain, { peers, self: selfUrl, log }); api.p2p.start(); }
 import('./lib/guardian.mjs').then(({ Guardian }) => { api.guardian = new Guardian(chain, api, env, log); api.guardian.start(); });
+// community chat (the site's own node only): COMMUNITY=on, team key from COMMUNITY_ADMIN_KEY or .keys/community.key
+let community = null;
+if (env.COMMUNITY === 'on') {
+  const keyFile = path.join(ROOT, '.keys/community.key');
+  const { Community } = await import('./lib/community.mjs');
+  community = new Community({ dataDir, adminKey: env.COMMUNITY_ADMIN_KEY ?? (fs.existsSync(keyFile) ? fs.readFileSync(keyFile, 'utf8').trim() : null), log });
+  log('community chat on');
+}
 if (mine) { api.miner = new Miner(chain, { address: mine, threads, extra: env.MINER_TAG ?? 'node', log }); log(`mining to ${mine} on ${threads} thread(s)`); }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.gz': 'application/gzip', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.avif': 'image/avif' };
-const PAGES = [[/^\/(block|tx|address)\/[^/]+$/, 'explorer.html'], [/^\/explorer\/?$/, 'explorer.html'], [/^\/prize\/?$/, 'leaderboard.html'], [/^\/wallet\/?$/, 'wallet.html'], [/^\/mine\/?$/, 'mine.html'], [/^\/node\/?$/, 'node.html'], [/^\/docs\/?$/, 'docs.html'], [/^\/(developers|status|changelog|security|integrations|token|extension|privacy|verification|media|leaderboard|bridge)\/?$/, '$1.html']];
+const PAGES = [[/^\/(block|tx|address)\/[^/]+$/, 'explorer.html'], [/^\/explorer\/?$/, 'explorer.html'], [/^\/prize\/?$/, 'leaderboard.html'], [/^\/wallet\/?$/, 'wallet.html'], [/^\/mine\/?$/, 'mine.html'], [/^\/node\/?$/, 'node.html'], [/^\/docs\/?$/, 'docs.html'], [/^\/(developers|status|changelog|security|integrations|token|extension|privacy|verification|media|leaderboard|bridge|community)\/?$/, '$1.html']];
 function serveStatic(req, res, url) {
   let p = decodeURIComponent(url.pathname);
   for (const [re, file] of PAGES) if (re.test(p)) { p = '/' + p.replace(re, file); break; }
@@ -67,7 +75,7 @@ http.createServer((req, res) => {
   const max = url.pathname === '/p2p/block' ? 16_000_000 : 2_000_000; // a full block is ~3 MB of signatures
   req.on('data', (d) => { body += d; if (body.length > max) req.destroy(); });
   req.on('end', async () => {
-    const handled = await api.handle(req, res, url, body);
+    const handled = community && url.pathname.startsWith('/api/community') ? await community.handle(req, res, url, body) : await api.handle(req, res, url, body);
     if (handled === false) {
       if (req.method === 'GET' || req.method === 'HEAD') serveStatic(req, res, url);
       else { res.writeHead(404); res.end(); }
