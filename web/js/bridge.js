@@ -19,6 +19,18 @@ function run() {
   // ---------- mainnet (JSON-RPC over fetch) and guardians ----------
   const mrpc = async (method, params = []) => { const r = await (await fetch(M.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json(); if (r.error) throw new Error(r.error.message); return r.result; };
   let state = { deposits: [], locks: [], liquidity: null, threshold: 2 };
+  // deposits already on Robinhood Chain but not finalized yet: the guardians only act on finalized blocks
+  const DEPOSITED = '0x984a71c9d95fd4794aeba33ae72edfec22053fde75488d63abef9dc69ee795af';
+  const rhRead = async (method, params) => { const r = await (await fetch(R.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json(); if (r.error) throw new Error(r.error.message); return r.result; };
+  let pend = { at: 0, rows: [] };
+  async function pending() {
+    if (Date.now() - pend.at < 30_000) return pend.rows;
+    const [latest, fin] = await Promise.all([rhRead('eth_blockNumber', []), rhRead('eth_getBlockByNumber', ['finalized', false])]);
+    const f = parseInt(fin.number, 16), from = '0x' + Math.max(f - 1000, parseInt(latest, 16) - 60_000).toString(16);
+    const logs = await rhRead('eth_getLogs', [{ address: R.bridge, topics: [DEPOSITED], fromBlock: from, toBlock: 'latest' }]);
+    pend = { at: Date.now(), rows: logs.filter((l) => parseInt(l.blockNumber, 16) > f).map((l) => ({ amount: BigInt(l.data), to: '0x' + l.topics[3].slice(26), tx: l.transactionHash })) };
+    return pend.rows;
+  }
   // what the Robinhood Chain contract holds, read from the public RPC (no wallet needed)
   const held = async () => { const r = await (await fetch(R.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: R.token, data: hex(K.concat(B.selector('balanceOf(address)'), word(R.bridge))) }, 'latest'] }) })).json(); if (r.error) throw new Error(r.error.message); return BigInt(r.result || '0x0'); };
   async function refresh() {
@@ -29,6 +41,7 @@ function run() {
     $('#b-guard').textContent = `${state.threshold} of ${N} guardians sign each transfer · ${all.length} online`;
     $('#b-liq').textContent = state.liquidity == null ? '…' : state.liquidity > 0n ? `${coin(state.liquidity)} ${sym}` : 'opens with the first deposit';
     mrpc('eth_getBalance', [B.VAULT, 'latest']).then((v) => ($('#b-reserve').textContent = `${coin(v)} ${sym}`)).catch(() => {});
+    pending().then((rows) => { $('#b-pend-row').hidden = !rows.length; if (rows.length) $('#b-pend').textContent = `${coin(rows.reduce((n, r) => n + r.amount, 0n))} ${sym} in ${rows.length} ${rows.length === 1 ? 'deposit' : 'deposits'}, released once Robinhood Chain finalizes ${rows.length === 1 ? 'it' : 'them'}`; }).catch(() => {});
     held().then((v) => ($('#b-held').textContent = v > 0n ? `${coin(v)} ${sym}, all deposited by users` : 'nothing yet: it only holds deposits')).catch(() => {});
     if (key) mrpc('eth_getBalance', [wallet.address, 'latest']).then((v) => { uBal = BigInt(v); $('#l-bal').textContent = `${coin(v)} ${sym}`; }).catch(() => {});
     if (acct) rhBalance().then((v) => ($('#d-bal').textContent = `${coin(v)} ${sym}`)).catch(() => {});
