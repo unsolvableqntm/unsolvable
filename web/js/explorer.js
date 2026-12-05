@@ -1,6 +1,8 @@
-import { $, esc, api, short, coin, ago, rate, num, header, live, BRAND , hashesTxt, blockLoad } from '/js/ui.js';
+import { $, esc, api, short, coin, ago, rate, num, header, live, BRAND , hashesTxt, blockLoad, useNet, netBar, eitherNet } from '/js/ui.js';
 header('/explorer');
+useNet();
 const view = $('#view');
+netBar(view);
 const p = location.pathname.split('/').filter(Boolean);
 const addrLink = (a) => (a ? `<a class="link mono" href="/address/${a}">${short(a, 8, 6)}</a>` : '<span class="dimmer">contract creation</span>');
 const txLink = (h, full) => `<a class="link mono" href="/tx/${h}">${full ? h : short(h, 10, 6)}</a>`;
@@ -56,13 +58,15 @@ async function loadTxs() {
     <td>${addrLink(t.from)}<div class="note">→ ${t.to ? short(t.to, 8, 6) : 'new contract'}</div></td><td class="mono">${coin(t.value)} ${BRAND.coin}</td></tr>`).join('')
     : `<tr><td class="empty">No transaction in the last blocks. <a class="link" href="/wallet">Send the first one</a>.</td></tr>`;
 }
+let team = null; // the team's own keys, named so nobody mistakes them for outside miners
 async function loadMiners() {
+  if (!team) team = await api('/prize').then((p) => new Map(p.team.map((t) => [t.address.toLowerCase(), t.why]))).catch(() => new Map());
   const m = await api('/miners'); const total = m.reduce((n, x) => n + x.blocks, 0) || 1;
-  $('#miners').innerHTML = m.slice(0, 10).map((x) => `<tr><td>${addrLink(x.address)} ${x.active ? '<span class="tag">mining now</span>' : ''}</td><td class="mono">${num(x.blocks)}</td><td class="mono hide-sm">${((100 * x.blocks) / total).toFixed(1)} %</td></tr>`).join('');
+  $('#miners').innerHTML = m.slice(0, 10).map((x) => `<tr><td>${addrLink(x.address)} ${x.active ? '<span class="tag">mining now</span>' : ''}${team.has(x.address.toLowerCase()) ? `<div class="note">team · ${esc(team.get(x.address.toLowerCase()))}</div>` : ''}</td><td class="mono">${num(x.blocks)}</td><td class="mono hide-sm">${((100 * x.blocks) / total).toFixed(1)} %</td></tr>`).join('');
 }
 
 async function block(id) {
-  let b; try { b = await api('/block/' + id); } catch (e) { view.innerHTML = `<h1>Block not found</h1><p class="lede">${esc(e.message)}</p>`; return; }
+  let b; try { b = await eitherNet(() => api('/block/' + id)); } catch (e) { view.innerHTML = `<h1>Block not found</h1><p class="lede">${esc(e.message)}</p>`; return; }
   document.title = `Block ${b.number} · ${BRAND.name}`;
   view.innerHTML = `<h1>Block ${num(b.number)}</h1><p class="lede">${b.canonical ? 'On the canonical chain.' : 'Not on the canonical chain (a heavier branch won).'}</p>
   <div class="card"><div class="kv">
@@ -80,7 +84,7 @@ async function block(id) {
 }
 
 async function tx(hash) {
-  let t; try { t = await api('/tx/' + hash); } catch (e) { view.innerHTML = `<h1>Transaction not found</h1><p class="lede">${esc(e.message)}. It may still be travelling to this node.</p>`; return; }
+  let t; try { t = await eitherNet(() => api('/tx/' + hash)); } catch (e) { view.innerHTML = `<h1>Transaction not found</h1><p class="lede">${esc(e.message)}. It may still be travelling to this node.</p>`; return; }
   document.title = 'Transaction · ' + BRAND.name;
   const st = t.pending ? '<span class="tag">pending</span>' : t.status ? '<span class="status-ok">Success</span>' : `<span class="status-bad">Reverted</span>`;
   view.innerHTML = `<h1>Transaction</h1><p class="lede mono" style="overflow-wrap:anywhere">${t.hash}</p>
@@ -102,7 +106,7 @@ async function tx(hash) {
 }
 
 async function address(a) {
-  let d; try { d = await api('/address/' + a); } catch (e) { view.innerHTML = `<h1>Unknown address</h1><p class="lede">${esc(e.message)}</p>`; return; }
+  let d; try { d = await eitherNet(() => api('/address/' + a)); } catch (e) { view.innerHTML = `<h1>Unknown address</h1><p class="lede">${esc(e.message)}</p>`; return; }
   document.title = short(d.address) + ' · ' + BRAND.name;
   const rows = [...d.pending, ...d.txs];
   view.innerHTML = `<h1>${d.isContract ? 'Contract' : 'Account'}</h1><p class="lede mono" style="overflow-wrap:anywhere">${d.address}</p>

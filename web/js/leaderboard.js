@@ -1,5 +1,7 @@
-import { $, esc, api, short, num, header, live, store } from '/js/ui.js';
+import { $, esc, api, short, num, header, live, store, useNet, netBar } from '/js/ui.js';
 header('/leaderboard');
+useNet();
+netBar($('#view'));
 const q = new URLSearchParams(location.search), asked = q.has('week') ? Number(q.get('week')) : null;
 const me = store.get()?.address?.toLowerCase() ?? null;
 let data = null;

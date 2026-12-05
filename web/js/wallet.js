@@ -1,13 +1,12 @@
-import { $, esc, api, short, coin, header, live, store, num, BRAND } from '/js/ui.js';
+import { $, esc, api, short, coin, header, live, store, num, BRAND, useNet, netBar, nrpc } from '/js/ui.js';
 import * as K from '/js/core.js';
 header('/wallet');
+const NET = useNet();
 const view = $('#view');
+netBar(view);
 let key = null, wallet = null; // key: { seed, publicKey, secretKey, alg }, wallet: { address, box }
 
-async function rpc(method, params) {
-  const r = await (await fetch('/rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json();
-  if (r.error) throw new Error(r.error.message); return r.result;
-}
+const rpc = nrpc;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)));
 
@@ -77,7 +76,8 @@ async function dash() {
   <div class="row"><button class="btn" id="lock">Lock</button></div></div>
   <div class="grid g3"><div class="card stat"><div class="k">Balance</div><div class="v" id="bal">…</div><div class="s" id="nonce"></div></div>
   <div class="card stat"><div class="k">Signing key</div><div class="v" style="font-size:16px;margin-top:8px">SLH-DSA-SHAKE-128f</div><div class="s" id="keyst"></div></div>
-  <div class="card stat"><div class="k">Test coins</div><div style="margin-top:8px"><button class="btn primary" id="faucet">Get 25 ${BRAND.coin}</button></div><div class="s" id="fmsg"></div></div></div>
+  ${NET.faucet ? `<div class="card stat"><div class="k">Test coins</div><div style="margin-top:8px"><button class="btn primary" id="faucet">Get 25 ${BRAND.coin}</button></div><div class="s" id="fmsg"></div></div>`
+    : `<div class="card stat"><div class="k">Get ${BRAND.coin}</div><div class="row" style="margin-top:8px"><a class="btn primary" href="/mine">Mine from this tab</a><a class="btn" href="/bridge">Bridge from Robinhood Chain</a></div><div class="s">2 per block you seal, or one for one from the token</div></div>`}</div>
   <div class="grid g2" style="margin-top:16px">
    <div class="card"><div class="hd"><h2>Send</h2></div><div class="bd">
     <div class="field"><label>To</label><input id="to" placeholder="0x…"></div>
@@ -91,7 +91,7 @@ async function dash() {
     <p class="dim" style="margin-top:0">Replaces the key this account answers to. The network records the new key's commitment and refuses the old key from that block on. Use it if your recovery key may have leaked.</p>
     <button class="btn" id="rot">Rotate</button><div id="rflow"></div></div></div>`;
   $('#lock').onclick = () => { key = null; start(); };
-  $('#faucet').onclick = async () => { const b = $('#faucet'); b.disabled = true; $('#fmsg').textContent = 'Asking the faucet…'; try { const r = await api('/faucet', { body: { address: wallet.address } }); $('#fmsg').innerHTML = `Sent · <a class="link" href="/tx/${r.hash}">${short(r.hash)}</a>`; } catch (e) { $('#fmsg').textContent = e.message; b.disabled = false; } };
+  if ($('#faucet')) $('#faucet').onclick = async () => { const b = $('#faucet'); b.disabled = true; $('#fmsg').textContent = 'Asking the faucet…'; try { const r = await api('/faucet', { body: { address: wallet.address } }); $('#fmsg').innerHTML = `Sent · <a class="link" href="/tx/${r.hash}">${short(r.hash)}</a>`; } catch (e) { $('#fmsg').textContent = e.message; b.disabled = false; } };
   $('#send').onclick = () => flow('#sflow', async () => {
     const to = $('#to').value.trim(); if (!/^0x[0-9a-fA-F]{40}$/.test(to)) throw new Error('enter a 0x address');
     return { to: K.fromHex(to.toLowerCase()), value: K.parseUnits($('#amt').value), gasLimit: 21000n };
@@ -122,7 +122,7 @@ async function flow(sel, build, extra = {}) {
     const nonce = BigInt(await rpc('eth_getTransactionCount', [wallet.address, 'pending']));
     step('Signing with SLH-DSA…'); await frame();
     const t0 = performance.now();
-    const { raw, hash } = K.signTx({ ...fields, nonce, from: K.fromHex(wallet.address.toLowerCase()), gasPrice: 2_000_000_000n, ...extra }, key);
+    const { raw, hash } = K.signTx({ ...fields, chainId: NET.chainId, nonce, from: K.fromHex(wallet.address.toLowerCase()), gasPrice: 2_000_000_000n, ...extra }, key);
     box.lastElementChild.textContent = `Signed in ${((performance.now() - t0) / 1000).toFixed(2)} s · ${num(raw.length)} bytes, ${num(17088)} of them signature`;
     const r = await api('/tx', { body: { raw: K.toHex(raw) } });
     step(`Submitted · <a class="link" href="/tx/${r.hash}">${short(r.hash, 10, 6)}</a> · waiting for a block…`);

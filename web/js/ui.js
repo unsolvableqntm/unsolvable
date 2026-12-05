@@ -4,11 +4,62 @@ export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Networks. Pages that call useNet() talk to the mainnet or the testnet (choice shared with /mine, ?net= overrides);
+// the others keep talking to this site's own node (the testnet). Mainnet calls fail over between its two nodes.
+export const NETWORKS = {
+  mainnet: { key: 'mainnet', label: 'Mainnet', chainId: 1601n, coin: 'UNSOLVABLE', faucet: false, bases: ['https://unsolvable-mainnet.fly.dev', 'https://unsolvable-mainnet-2.fly.dev'], note: 'real coins · chain 1601' },
+  testnet: { key: 'testnet', label: 'Testnet', chainId: 1600n, coin: 'TEST', faucet: true, bases: [''], note: 'test coins with no value · chain 1600' },
+};
+export let NET = null;
+let bases = [''], cur = 0;
+export function useNet() {
+  const q = new URLSearchParams(location.search).get('net');
+  let k = NETWORKS[q] ? q : null;
+  if (k) { try { localStorage.setItem('mine.net', k); } catch {} }
+  else { try { k = localStorage.getItem('mine.net'); } catch {} if (!NETWORKS[k]) k = 'mainnet'; }
+  NET = NETWORKS[k]; bases = NET.bases; cur = 0; BRAND.coin = NET.coin;
+  return NET;
+}
+// a small "Network" bar above a page's view: switching reloads the page on the other network
+export function netBar(view) {
+  if (!NET) return;
+  view.insertAdjacentHTML('beforebegin', `<div class="wrap netbar"><label>Network <select id="netsel">${Object.values(NETWORKS).map((n) => `<option value="${n.key}">${n.label}</option>`).join('')}</select></label><span class="dim" id="netnote"></span></div>`);
+  paintBar();
+  // take over the view's top padding (it clears the site's fixed header), so the bar sits just under the header
+  const bar = view.previousElementSibling, pt = parseFloat(getComputedStyle(view).paddingTop) || 0;
+  if (pt > 40) { bar.style.paddingTop = pt + 'px'; view.style.paddingTop = '20px'; }
+  const vs = getComputedStyle(view); for (const k of ['paddingLeft', 'paddingRight', 'maxWidth', 'marginLeft', 'marginRight', 'boxSizing']) bar.style[k] = vs[k];
+  document.head.insertAdjacentHTML('beforeend', '<style>.netbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;padding-top:24px}.netbar label{display:flex;align-items:center;gap:8px;font-weight:500}.netbar select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;min-width:0}</style>');
+  $('#netsel').onchange = (e) => { try { localStorage.setItem('mine.net', e.target.value); } catch {} const u = new URL(location.href); u.searchParams.delete('net'); location.href = u.href; };
+}
+function paintBar() { const s = document.getElementById('netsel'), n = document.getElementById('netnote'); if (s) s.value = NET.key; if (n) n.textContent = NET.note; }
+// look something up on the other network for this page only (old links to testnet blocks and transactions keep working)
+export async function eitherNet(fn) {
+  try { return await fn(); } catch (e) {
+    if (!NET) throw e;
+    const back = NET, other = NET.key === 'mainnet' ? NETWORKS.testnet : NETWORKS.mainnet;
+    NET = other; bases = other.bases; cur = 0; BRAND.coin = other.coin;
+    try { const r = await fn(); paintBar(); return r; } catch { NET = back; bases = back.bases; cur = 0; BRAND.coin = back.coin; throw e; }
+  }
+}
+async function hop(path, init) {
+  let err;
+  for (let i = 0; i < bases.length; i++) {
+    const at = (cur + i) % bases.length;
+    try { const r = await fetch(bases[at] + path, init); if (r.status >= 500 && bases.length > 1 && i < bases.length - 1) { err = new Error(r.statusText); continue; } cur = at; return r; }
+    catch (e) { err = e; }
+  }
+  throw err;
+}
 export async function api(path, opts) {
-  const r = await fetch('/api' + path, opts && opts.body ? { method: 'POST', headers: { 'content-type': 'application/json' }, ...opts, body: JSON.stringify(opts.body) } : opts);
+  const r = await hop('/api' + path, opts && opts.body ? { method: 'POST', headers: { 'content-type': 'application/json' }, ...opts, body: JSON.stringify(opts.body) } : opts);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
+}
+export async function nrpc(method, params = []) {
+  const r = await (await hop('/rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json();
+  if (r.error) throw new Error(r.error.message); return r.result;
 }
 export const short = (h, a = 6, b = 4) => (h && h.length > a + b + 2 ? h.slice(0, a + 2) + '…' + h.slice(-b) : h);
 export function coin(wei, max = 4) {
@@ -54,10 +105,15 @@ const listeners = new Set();
 let es;
 export function live(fn) {
   listeners.add(fn);
-  if (!es) {
-    es = new EventSource('/api/events');
-    es.onmessage = (m) => { const ev = JSON.parse(m.data); listeners.forEach((l) => l(ev)); };
-  }
+  if (!es) open();
+}
+function open() {
+  es = new EventSource(bases[cur] + '/api/events');
+  es.onmessage = (m) => { const ev = JSON.parse(m.data); listeners.forEach((l) => l(ev)); };
+  // a node that went away: move the stream to the other one
+  let fails = 0;
+  es.onopen = () => (fails = 0);
+  es.onerror = () => { if (bases.length < 2) return; if (es.readyState === EventSource.CLOSED || ++fails >= 3) { es.close(); cur = (cur + 1) % bases.length; setTimeout(open, 2000); } };
 }
 
 // Wallet persistence (encrypted seed) shared by wallet and miner pages

@@ -7,7 +7,7 @@ const cores = navigator.hardwareConcurrency || 4;
 const saved = store.get();
 // Mainnet (real coins, bridgeable to $UNSOLVABLE on Robinhood Chain) or the public testnet (this site's own node).
 const NETS = {
-  mainnet: { bases: ['https://unsolvable-mainnet.fly.dev', 'https://unsolvable-mainnet-2.fly.dev'], coin: 'UNSOLVABLE', links: false },
+  mainnet: { bases: ['https://unsolvable-mainnet.fly.dev', 'https://unsolvable-mainnet-2.fly.dev'], coin: 'UNSOLVABLE', links: true },
   testnet: { bases: [''], coin: BRAND.coin, links: true },
 };
 let netKey = (() => { const q = new URLSearchParams(location.search).get('net'); if (NETS[q]) return q; try { const v = localStorage.getItem('mine.net'); return NETS[v] ? v : 'mainnet'; } catch { return 'mainnet'; } })();
