@@ -1,4 +1,5 @@
-// node server.mjs [--peer URL]… [--mine 0xADDRESS] [--threads N] [--port 8545] [--data ./data]
+// node server.mjs [--mainnet] [--peer URL]… [--mine 0xADDRESS] [--threads N] [--port 8545] [--data ./data]
+// --mainnet joins the Unsolvable mainnet (chain 1601) through the bootnodes in genesis.mainnet.json, with its own data folder.
 // A full node: validates every block and signature itself, serves JSON-RPC, the explorer and the API.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -18,7 +19,8 @@ const argAll = (name) => args.flatMap((a, i) => (a === '--' + name ? [args[i + 1
 const env = process.env;
 
 const port = Number(arg('port', env.PORT ?? 8545));
-const dataDir = path.resolve(arg('data', env.DATA_DIR ?? path.join(ROOT, 'data')));
+const onMainnet = args.includes('--mainnet') || env.NETWORK === 'mainnet';
+const dataDir = path.resolve(arg('data', env.DATA_DIR ?? path.join(ROOT, onMainnet ? 'data-mainnet' : 'data')));
 let peers = [...argAll('peer'), ...(env.PEERS ? env.PEERS.split(',') : [])].filter(Boolean);
 const mine = arg('mine', env.MINE);
 const threads = Number(arg('threads', env.THREADS ?? 1));
@@ -27,7 +29,7 @@ const staticDir = fs.existsSync(path.join(ROOT, 'site/index.html')) ? path.join(
 fs.mkdirSync(dataDir, { recursive: true });
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
-const genesis = JSON.parse(fs.readFileSync(env.GENESIS ? path.resolve(env.GENESIS) : path.join(ROOT, 'genesis.json'), 'utf8'));
+const genesis = JSON.parse(fs.readFileSync(env.GENESIS ? path.resolve(env.GENESIS) : path.join(ROOT, onMainnet ? 'genesis.mainnet.json' : 'genesis.json'), 'utf8'));
 // with no --peer, a node joins through the bootnodes listed next to the genesis (a bootnode itself skips this)
 if (!peers.length && env.BOOTNODE !== '1') peers = (genesis.bootnodes ?? []).filter((u) => u !== selfUrl);
 const chain = await new Chain({ dataDir, genesis, log }).init();

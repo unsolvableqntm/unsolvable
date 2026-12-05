@@ -12,7 +12,7 @@
 <pre id="cmds"></pre>
 <p class="note">Check the archive before you run it: its SHA-256 is listed in <a class="link" href="/downloads/SHA256SUMS">SHA256SUMS</a>, and that file is signed with SLH-DSA by the release key.</p>
 <h3>Mine with your node</h3>
-<pre>node server.mjs --peer <span class="o"></span> --mine 0xYOUR_ADDRESS --threads 4</pre>
+<pre>node server.mjs --mainnet --mine 0xYOUR_ADDRESS --threads 4</pre>
 <h3>Use it</h3>
 <pre>JSON-RPC   http://localhost:8545/rpc
 Explorer   http://localhost:8545/explorer</pre>
@@ -41,15 +41,19 @@ Explorer   http://localhost:8545/explorer</pre>
 import { $, header, api, num } from '/js/ui.js';
 header('/node');
 const o = location.origin;
-const v = '0.1.0';
-$('#cmds').textContent = `curl -LO ${o}/downloads/node-${v}.tar.gz\ntar xzf node-${v}.tar.gz && cd node-${v}\nnpm ci --omit=dev\nnode server.mjs --peer ${o}`;
+const v = '0.2.0';
+$('#cmds').textContent = `curl -LO ${o}/downloads/node-${v}.tar.gz\ntar xzf node-${v}.tar.gz && cd node-${v}\nnpm ci --omit=dev\nnode server.mjs --mainnet\n\n# or the public testnet:\nnode server.mjs --peer ${o}`;
 document.querySelectorAll('.o').forEach((e) => (e.textContent = o));
 const s = await api('/stats'), g = await api('/genesis');
+const MN = ['https://unsolvable-mainnet.fly.dev', 'https://unsolvable-mainnet-2.fly.dev'];
+let ms = null, mg = null;
+for (const b of MN) { try { [ms, mg] = await Promise.all([fetch(b + '/api/stats').then((r) => r.json()), fetch(b + '/api/genesis').then((r) => r.json())]); break; } catch {} }
 $('#net').innerHTML = [
- ['Chain id', s.chainId + ' (testnet)'], ['Genesis', `<span class="mono">${g.hash}</span>`], ['Genesis message', `<span class="mono">${g.extra}</span>`],
+ ...(ms ? [['Mainnet', `chain ${ms.chainId} · block ${num(ms.height)}`], ['Mainnet genesis', `<span class="mono" style="overflow-wrap:anywhere">${ms.genesis}</span>`], ['Mainnet block 0 says', `<span class="mono">${mg.extra}</span>`]] : []),
+ ['Testnet', `chain ${s.chainId} · block ${num(s.height)}`], ['Testnet genesis', `<span class="mono" style="overflow-wrap:anywhere">${s.genesis}</span>`],
  ['Consensus', 'Proof of work, Keccak-256, target 10 s, difficulty adjusted every block'], ['Signatures', 'SLH-DSA-SHAKE-128f (FIPS 205): 32-byte public key, 17,088-byte signature'],
  ['Execution', 'EVM, Shanghai rules, without elliptic-curve precompiles'], ['Block reward', '2 coins, plus the tips; the base fee (1 gwei) and the signature-check gas are burned'],
- ['Height', num(s.height)], ['Peers of this node', s.peers.length ? s.peers.map((p) => p.url).join('<br>') : 'none yet'],
+ ['Peers of this site’s node', s.peers.length ? s.peers.map((p) => p.url).join('<br>') : 'none yet'],
 ].map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join('');
 </script><script type="module">
 import { SLH, fromHex } from '/js/core.js';
