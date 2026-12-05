@@ -4,7 +4,13 @@ useNet();
 const view = $('#view');
 netBar(view);
 const p = location.pathname.split('/').filter(Boolean);
-const addrLink = (a) => (a ? `<a class="link mono" href="/address/${a}">${short(a, 8, 6)}</a>` : '<span class="dimmer">contract creation</span>');
+// well-known addresses get a name next to them
+const NAMES = { '0x0000000000000000000000000000000000000f05': 'Bridge vault', '0x0000000000000000000000000000000000000f01': 'SLH-DSA verify', '0x0000000000000000000000000000000000000f04': 'Miner registry', '0x399f85321b2726daf9c5c3f8d91451246dd15aff': 'Bridge relayer (team)' };
+const nameOf = (a) => NAMES[String(a ?? '').toLowerCase()];
+const addrLink = (a) => (a ? `<a class="link mono" href="/address/${a}">${short(a, 8, 6)}</a>${nameOf(a) ? ` <span class="dimmer">${nameOf(a)}</span>` : ''}` : '<span class="dimmer">contract creation</span>');
+const VAULT = '0x0000000000000000000000000000000000000f05';
+const txType = (t) => t.kind === 'rotate' ? 'Key rotation (same address, new authorised key)' : t.kind === 'create' ? 'Contract creation'
+  : String(t.to ?? '').toLowerCase() === VAULT ? (BigInt(t.value ?? 0) > 0n ? 'Bridge lock: coins locked in the vault, to be claimed on Robinhood Chain' : 'Bridge call: a release signed by 2 of 3 guardians, paid from the vault') : 'Transfer / call';
 const txLink = (h, full) => `<a class="link mono" href="/tx/${h}">${full ? h : short(h, 10, 6)}</a>`;
 const blkLink = (n) => `<a class="link mono" href="/block/${n}">${num(n)}</a>`;
 
@@ -90,7 +96,7 @@ async function tx(hash) {
   view.innerHTML = `<h1>Transaction</h1><p class="lede mono" style="overflow-wrap:anywhere">${t.hash}</p>
   <div class="card"><div class="kv">
     <div>Status</div><div>${st}${t.pending ? '' : ` · block ${blkLink(t.block)} · ${num(t.confirmations)} confirmations`}</div>
-    <div>Type</div><div>${t.kind === 'rotate' ? 'Key rotation (same address, new authorised key)' : t.kind === 'create' ? 'Contract creation' : 'Transfer / call'}</div>
+    <div>Type</div><div>${txType(t)}</div>
     <div>From</div><div>${addrLink(t.from)}</div>
     <div>To</div><div>${t.to ? addrLink(t.to) : t.contractAddress ? 'created ' + addrLink(t.contractAddress) : '–'}</div>
     <div>Value</div><div class="mono">${coin(t.value, 18)} ${BRAND.coin}</div>
@@ -109,7 +115,7 @@ async function address(a) {
   let d; try { d = await eitherNet(() => api('/address/' + a)); } catch (e) { view.innerHTML = `<h1>Unknown address</h1><p class="lede">${esc(e.message)}</p>`; return; }
   document.title = short(d.address) + ' · ' + BRAND.name;
   const rows = [...d.pending, ...d.txs];
-  view.innerHTML = `<h1>${d.isContract ? 'Contract' : 'Account'}</h1><p class="lede mono" style="overflow-wrap:anywhere">${d.address}</p>
+  view.innerHTML = `<h1>${nameOf(d.address) ?? (d.isContract ? 'Contract' : 'Account')}</h1><p class="lede mono" style="overflow-wrap:anywhere">${d.address}</p>
   <div class="grid g3"><div class="card stat"><div class="k">Balance</div><div class="v">${coin(d.balance)} ${BRAND.coin}</div></div>
   <div class="card stat"><div class="k">Transactions sent</div><div class="v">${num(d.nonce)}</div></div>
   <div class="card stat"><div class="k">Blocks mined</div><div class="v">${num(d.blocksMined)}</div></div></div>
